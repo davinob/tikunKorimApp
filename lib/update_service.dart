@@ -32,7 +32,16 @@ class UpdateService {
   // Bumped when the on-device asset shape changes (new files, schema
   // changes etc). When this number increases, existing local content is
   // cleared on launch and re-bootstrapped from bundled assets.
-  static const int _manifestVersion = 102;
+  static const int _manifestVersion = 104;
+
+  /// Bundled vowel-hint assets; keep APK copy on first launch instead of
+  /// replacing immediately from GitHub (remote may lag local dev builds).
+  static const Set<String> _vowelHintBundledFiles = {
+    'js/tikunScript.js',
+    'css/stylesTikun.css',
+    'data/torah.json',
+    'data/torah.js',
+  };
 
   Future<void> initialize() async {
     try {
@@ -126,7 +135,10 @@ class UpdateService {
       // exactly which files need to be replaced from GitHub.
       if (localManifest['_bootstrap'] == true) {
         final hashed = await _buildLocalManifest(remoteManifest);
-        final filesToUpdate = _getFilesToUpdate(remoteManifest, hashed);
+        var filesToUpdate = _getFilesToUpdate(remoteManifest, hashed);
+        filesToUpdate = filesToUpdate
+            .where((p) => !_vowelHintBundledFiles.contains(p))
+            .toList();
         if (filesToUpdate.isNotEmpty) {
           print(
               '[UpdateService] ${filesToUpdate.length} bundled files differ from remote, downloading...');

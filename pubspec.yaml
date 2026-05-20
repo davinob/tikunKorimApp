@@ -2,7 +2,7 @@ name: tikun_korim
 description: Tikun Korim - Learn Torah reading with toggleable vowels and cantillation
 publish_to: 'none'
 
-version: 1.2.2+10
+version: 1.2.3+11
 
 environment:
   sdk: ">=3.0.0 <4.0.0"

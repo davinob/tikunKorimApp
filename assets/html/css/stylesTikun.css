@@ -600,6 +600,15 @@ body {
    the baseline rather than above it. */
 .word > .styLetter { display: inline; vertical-align: baseline; }
 
+/* Kamatz katan / sheva na — both tinted dark brown on the whole letter
+   cluster. (Vowel-only color is dropped by Android WebView on combining
+   marks, so we tint the cluster.) */
+body.nikudOn .word .vh-kk,
+body.nikudOn .word .vh-sn {
+    color: #5a3a1a;
+    -webkit-text-fill-color: #5a3a1a;
+}
+
 /* ---- Monday/Thursday morning aliyah stops ----
    Words tagged data-mt="1" by the build script (sourced from the
    masoretic "שני וחמישי" markers in our reference text) are the
@@ -812,6 +821,12 @@ body.taamOn .word[data-mt="1"]::after {
 }
 .helpActions { justify-content: center; }
 .helpActions .tBtn { min-width: 160px; }
+/* Brown chip used inline inside help / what's-new copy to show the
+   exact vowel-hint colour the user sees in the Torah body. */
+.vhSample {
+    color: #5a3a1a;
+    font-weight: bold;
+}
 
 /* gesture debug bar (toggleable). Off by default. */
 .debugBar {

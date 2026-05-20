@@ -141,6 +141,87 @@ function findStyLetterRun(s, letter) {
     return [idx, end];
 }
 
+// Parse "0,2,5" -> [0,2,5] for data-kk / data-sn attributes.
+function parseHintIndices(attr) {
+    if (!attr) return [];
+    var parts = attr.split(',');
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+        var n = parseInt(parts[i], 10);
+        if (!isNaN(n)) out.push(n);
+    }
+    return out;
+}
+
+var KAMATZ = '\u05B8';
+var SHEVA = '\u05B0';
+var HATAF_RE = /[\u05B1\u05B2\u05B3]/;
+
+function isHebrewLetter(ch) {
+    var c = ch.charCodeAt(0);
+    return c >= 0x05D0 && c <= 0x05EA;
+}
+
+function isCombiningMark(ch) {
+    var c = ch.charCodeAt(0);
+    return (c >= 0x0591 && c <= 0x05C7);
+}
+
+// Walk `s` as alternating gap slices and letter+marks runs. Calls
+// buildLetter(letterIdx, consonant, marks) -> string for each letter.
+function mapLetterRuns(s, buildLetter) {
+  var out = '';
+  var letterIdx = 0;
+  var i = 0;
+  while (i < s.length) {
+    if (isHebrewLetter(s.charAt(i))) {
+      var cons = s.charAt(i);
+      var j = i + 1;
+      while (j < s.length && isCombiningMark(s.charAt(j))) j++;
+      var marks = s.slice(i + 1, j);
+      out += buildLetter(letterIdx, cons, marks);
+      letterIdx++;
+      i = j;
+    } else {
+      var k = i + 1;
+      while (k < s.length && !isHebrewLetter(s.charAt(k))) k++;
+      out += s.slice(i, k);
+      i = k;
+    }
+  }
+  return out;
+}
+
+function countHebrewLetters(s) {
+  var n = 0;
+  for (var i = 0; i < s.length; i++) {
+    if (isHebrewLetter(s.charAt(i))) n++;
+  }
+  return n;
+}
+
+// Kamatz katan + sheva na markup (nikud modes only). Indices in
+// kkSet/snSet are 0-based consonant positions in the FULL word;
+// letterOffset is used when rendering a substring (e.g. styLetter split).
+function applyVowelHintMarkup(s, kkSet, snSet, letterOffset) {
+  kkSet = kkSet || {};
+  snSet = snSet || {};
+  letterOffset = letterOffset || 0;
+  return mapLetterRuns(s, function (idx, cons, marks) {
+    var abs = letterOffset + idx;
+    var kkOn = kkSet[abs] && marks.indexOf(KAMATZ) >= 0;
+    var snOn = snSet[abs] && marks.indexOf(SHEVA) >= 0 && !HATAF_RE.test(marks);
+    if (kkOn) return '<span class="vh-kk">' + cons + marks + '</span>';
+    if (snOn) return '<span class="vh-sn">' + cons + marks + '</span>';
+    return cons + marks;
+  });
+}
+
+function setWordHtml(span, html) {
+  while (span.firstChild) span.removeChild(span.firstChild);
+  span.insertAdjacentHTML('beforeend', html);
+}
+
 function applyDisplayToWord(span, g) {
     var nikudOn = resolveAxis(span, 'nikud', g.nikud);
     var taamOn  = resolveAxis(span, 'taam',  g.taam);
@@ -160,6 +241,16 @@ function applyDisplayToWord(span, g) {
     }
     if (val == null) val = span.getAttribute('data-f') || span.textContent;
     var styLetter = span.getAttribute('data-sty-letter');
+    var kkAttr = span.getAttribute('data-kk');
+    var snAttr = span.getAttribute('data-sn');
+    var hasHints = (kkAttr || snAttr) && mode !== 'stam' && mode !== 'taam';
+    var kkList = hasHints ? parseHintIndices(kkAttr) : [];
+    var snList = hasHints ? parseHintIndices(snAttr) : [];
+    var kkSet = {};
+    var snSet = {};
+    for (var ki = 0; ki < kkList.length; ki++) kkSet[kkList[ki]] = true;
+    for (var si = 0; si < snList.length; si++) snSet[snList[si]] = true;
+
     if (styLetter) {
         // Render with an inline <span class="styLetter"> wrapping just
         // the rabbati / ze'ira letter (and its combining marks). The
@@ -174,19 +265,36 @@ function applyDisplayToWord(span, g) {
             // WebView for large columns when called in a tight loop).
             while (span.firstChild) span.removeChild(span.firstChild);
             if (run[0] > 0) {
-                span.appendChild(document.createTextNode(val.slice(0, run[0])));
+                var pre = val.slice(0, run[0]);
+                if (hasHints) setWordHtml(span, applyVowelHintMarkup(pre, kkSet, snSet, 0));
+                else span.appendChild(document.createTextNode(pre));
             }
             var inner = document.createElement('span');
             inner.className = 'styLetter';
-            inner.textContent = val.slice(run[0], run[1]);
+            var mid = val.slice(run[0], run[1]);
+            var midOff = countHebrewLetters(val.slice(0, run[0]));
+            if (hasHints) inner.innerHTML = applyVowelHintMarkup(mid, kkSet, snSet, midOff);
+            else inner.textContent = mid;
             span.appendChild(inner);
             if (run[1] < val.length) {
-                span.appendChild(document.createTextNode(val.slice(run[1])));
+                var post = val.slice(run[1]);
+                var postOff = midOff + countHebrewLetters(mid);
+                if (hasHints) {
+                    var postSpan = document.createElement('span');
+                    postSpan.innerHTML = applyVowelHintMarkup(post, kkSet, snSet, postOff);
+                    while (postSpan.firstChild) span.appendChild(postSpan.firstChild);
+                } else {
+                    span.appendChild(document.createTextNode(post));
+                }
             }
             return;
         }
     }
-    span.textContent = val;
+    if (hasHints) {
+        setWordHtml(span, applyVowelHintMarkup(val, kkSet, snSet));
+    } else {
+        span.textContent = val;
+    }
 }
 
 function refreshAllWords() {
@@ -944,6 +1052,14 @@ function makeWordEl(tk, tokIdx) {
     // just where to split.)
     if (typeof tk.styLetter === 'string') {
         w.setAttribute('data-sty-letter', tk.styLetter);
+    }
+    // Kamatz katan (MAM) and sheva na (rule-based). See
+    // scripts/patch_vowel_hints.py. Shown in full/nikud modes only.
+    if (tk.kk && tk.kk.length) {
+        w.setAttribute('data-kk', tk.kk.join(','));
+    }
+    if (tk.sn && tk.sn.length) {
+        w.setAttribute('data-sn', tk.sn.join(','));
     }
     // Mon/Thu morning aliyah-stop marker (otiyot Shin-Vav-Het in the
     // masoretic markup, "שני וחמישי"). The actual diamond is drawn
@@ -2867,6 +2983,9 @@ function initReadPage() {
     // gate this here too. The flag is shared with index.html, so once
     // dismissed neither page re-shows it.
     showHelpPopupIfFirstLaunch();
+    // "What's new" pops only for existing users (the help popup
+    // already covers the same content for first-launch users).
+    showWhatsNewVowelHintsIfNeeded();
     Promise.all([loadTorah(), loadLayout()]).then(function (results) {
         TORAH = results[0];
         LAYOUT = results[1];
@@ -3007,6 +3126,10 @@ function _ensureHelpOverlay() {
         + '      <span class="helpGesture">החלקה אופקית</span>'
         + '      <span class="helpDesc">מעבר בין העמודות, כמו דפדוף בספר תורה.</span>'
         + '    </div>'
+        + '    <div class="helpRow">'
+        + '      <span class="helpGesture">אותיות בצבע <span class="vhSample">חום</span></span>'
+        + '      <span class="helpDesc">כשהניקוד מוצג, אות שצבועה בחום מסמנת מקום שבו הקריאה אינה לפי הכלל הרגיל: <span class="vhSample">קמץ קטן</span> (נקרא "o", כמו ב-<span class="vhSample">כָּל</span> = "kol") או <span class="vhSample">שווא נע</span> (נקרא בקצרה כתנועה, כמו ב-<span class="vhSample">לְמִינֵהוּ</span>).</span>'
+        + '    </div>'
         + '  </div>'
         + '  <div class="helpBlock helpBlockEn">'
         + '    <div class="helpRow">'
@@ -3025,6 +3148,10 @@ function _ensureHelpOverlay() {
         + '      <span class="helpGesture">Horizontal swipe</span>'
         + '      <span class="helpDesc">Move between columns, like turning the page of a Sefer Torah.</span>'
         + '    </div>'
+        + '    <div class="helpRow">'
+        + '      <span class="helpGesture"><span class="vhSample">Brown</span>-tinted letters</span>'
+        + '      <span class="helpDesc">When vowels are shown, a letter tinted brown marks a non-default reading: <span class="vhSample">kamatz katan</span> (read as "o", e.g. <span class="vhSample">כָּל</span> = "kol", not "kal") or <span class="vhSample">sheva na</span> (vocal sheva, e.g. <span class="vhSample">לְמִינֵהוּ</span>).</span>'
+        + '    </div>'
         + '  </div>'
         + '  <div class="overlayActions helpActions">'
         + '    <button class="tBtn primary" onclick="closeHelpPopup()">הבנתי / Got it</button>'
@@ -3042,7 +3169,13 @@ function showHelpPopup() {
 function closeHelpPopup() {
     var ov = document.getElementById('helpOverlay');
     if (ov) ov.style.display = 'none';
-    try { localStorage.setItem('tk_seenIntro', '1'); } catch (e) {}
+    try {
+        localStorage.setItem('tk_seenIntro', '1');
+        // The help popup already explains the brown-letter feature, so
+        // a brand-new user doesn't need the upgrade-only "what's new"
+        // popup on top of it.
+        localStorage.setItem(WHATSNEW_VOWEL_HINTS_KEY, '1');
+    } catch (e) {}
 }
 
 // Auto-shown on first ever launch (gated by `tk_seenIntro`). Both
@@ -3053,6 +3186,104 @@ function showHelpPopupIfFirstLaunch() {
     try {
         if (!localStorage.getItem('tk_seenIntro')) showHelpPopup();
     } catch (e) { /* private mode etc. — silently skip. */ }
+}
+
+// ==================== WHAT'S NEW POPUPS ====================
+
+// Each entry below is one "what's new" announcement. We gate it by a
+// dedicated localStorage flag so we never re-show the same announcement
+// to the same user, and so a user who closed the help popup with the
+// new feature already explained doesn't see a near-duplicate popup
+// (closeHelpPopup() pre-stamps the flag — see above).
+var WHATSNEW_VOWEL_HINTS_KEY = 'tk_seenWhatsNew_vowelHints_v1';
+
+function _ensureWhatsNewVowelHintsOverlay() {
+    var ov = document.getElementById('whatsNewVowelHintsOverlay');
+    if (ov) return ov;
+    ov = document.createElement('div');
+    ov.setAttribute('id', 'whatsNewVowelHintsOverlay');
+    ov.className = 'overlay';
+    ov.style.display = 'none';
+    ov.addEventListener('click', function (e) {
+        if (e.target === ov) closeWhatsNewVowelHintsPopup();
+    });
+    ov.innerHTML = ''
+        + '<div class="overlayCard helpCard">'
+        + '  <div class="overlayTitle">'
+        + '    חדש בגרסה זו'
+        + '    <span class="helpTitleEn">What\'s new in this version</span>'
+        + '  </div>'
+        + '  <div class="helpBlock helpBlockHe">'
+        + '    <div class="helpRow">'
+        + '      <span class="helpGesture">סימון בצבע <span class="vhSample">חום</span> לקמץ קטן ושווא נע</span>'
+        + '      <span class="helpDesc">'
+        + '        כאשר הניקוד מוצג, אותיות שמסומנות בצבע <span class="vhSample">חום</span> '
+        + '        מציינות מקום שבו הקריאה אינה לפי הכלל הרגיל:'
+        + '      </span>'
+        + '    </div>'
+        + '    <div class="helpRow">'
+        + '      <span class="helpGesture"><span class="vhSample">קמץ קטן</span></span>'
+        + '      <span class="helpDesc">נקרא "o" במקום "a". לדוגמה <span class="vhSample">כָּל</span> = "kol" (ולא "kal").</span>'
+        + '    </div>'
+        + '    <div class="helpRow">'
+        + '      <span class="helpGesture"><span class="vhSample">שווא נע</span></span>'
+        + '      <span class="helpDesc">נשמע כתנועה קצרה ולא כשתיקה. לדוגמה <span class="vhSample">לְמִינֵהוּ</span> נקרא "le-minehu".</span>'
+        + '    </div>'
+        + '    <div class="helpRow">'
+        + '      <span class="helpDesc" style="color:#666;font-size:22px">'
+        + '        הסימון מופיע רק כאשר הניקוד מוצג, ומבוסס על נוסח מקרא על-פי המסורה (MAM) וכללי דקדוק.'
+        + '      </span>'
+        + '    </div>'
+        + '  </div>'
+        + '  <div class="helpBlock helpBlockEn">'
+        + '    <div class="helpRow">'
+        + '      <span class="helpGesture"><span class="vhSample">Brown</span>-tinted reading hints</span>'
+        + '      <span class="helpDesc">When vowels are shown, letters tinted brown mark a non-default reading:</span>'
+        + '    </div>'
+        + '    <div class="helpRow">'
+        + '      <span class="helpGesture"><span class="vhSample">Kamatz katan</span></span>'
+        + '      <span class="helpDesc">Read as "o" instead of "a". E.g. <span class="vhSample">כָּל</span> = "kol" (not "kal").</span>'
+        + '    </div>'
+        + '    <div class="helpRow">'
+        + '      <span class="helpGesture"><span class="vhSample">Sheva na</span></span>'
+        + '      <span class="helpDesc">A vocal sheva — pronounced as a short vowel, not silent. E.g. <span class="vhSample">לְמִינֵהוּ</span> reads "le-minehu".</span>'
+        + '    </div>'
+        + '    <div class="helpRow">'
+        + '      <span class="helpDesc" style="color:#666;font-size:22px">'
+        + '        Hints only show with vowels on. Kamatz katan comes from Miqra al pi ha-Mesorah (MAM); sheva na uses standard dikduk rules.'
+        + '      </span>'
+        + '    </div>'
+        + '  </div>'
+        + '  <div class="overlayActions helpActions">'
+        + '    <button class="tBtn primary" onclick="closeWhatsNewVowelHintsPopup()">הבנתי / Got it</button>'
+        + '  </div>'
+        + '</div>';
+    document.body.appendChild(ov);
+    return ov;
+}
+
+function showWhatsNewVowelHintsPopup() {
+    var ov = _ensureWhatsNewVowelHintsOverlay();
+    ov.style.display = 'flex';
+}
+
+function closeWhatsNewVowelHintsPopup() {
+    var ov = document.getElementById('whatsNewVowelHintsOverlay');
+    if (ov) ov.style.display = 'none';
+    try { localStorage.setItem(WHATSNEW_VOWEL_HINTS_KEY, '1'); } catch (e) {}
+}
+
+// Auto-shown on first launch after upgrading to a version that ships
+// the vowel-hint feature, ONLY when the user has already dismissed the
+// first-launch help (i.e. they are an existing user, not a brand-new
+// install). Brand-new installs get the same explanation inside the
+// help popup itself and don't need a second screen.
+function showWhatsNewVowelHintsIfNeeded() {
+    try {
+        if (!localStorage.getItem('tk_seenIntro')) return; // new user
+        if (localStorage.getItem(WHATSNEW_VOWEL_HINTS_KEY)) return;
+        showWhatsNewVowelHintsPopup();
+    } catch (e) { /* private mode etc. */ }
 }
 
 // ==================== INDEX (index.html) ====================
