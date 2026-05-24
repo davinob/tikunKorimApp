@@ -855,6 +855,7 @@ function renderColumn(idx, scrollToTokenIdx) {
     var currentChapter = col.chapter;
     var currentVerse = col.verse;
     var pendingAliyahHeb = null;
+    var pendingParashaHeb = null;
     for (var i = col.start; i < col.end; i++) {
         var tk = TORAH.tokens[i];
         switch (tk.k) {
@@ -867,7 +868,7 @@ function renderColumn(idx, scrollToTokenIdx) {
                 pendingAliyahHeb = tk.heb;
                 break;
             case 'parasha':
-                items.push({ kind: 'parasha', heb: tk.heb });
+                pendingParashaHeb = tk.heb;
                 break;
             case 'sefer':
                 if (i !== col.start) {
@@ -883,9 +884,11 @@ function renderColumn(idx, scrollToTokenIdx) {
                     verse: currentVerse,
                     verseStart: pendingVerseStart,
                     aliyahLabel: pendingAliyahHeb,
+                    parashaLabel: pendingParashaHeb,
                 });
                 pendingVerseStart = null;
                 pendingAliyahHeb = null;
+                pendingParashaHeb = null;
                 break;
             case 'petucha':
                 items.push({ kind: 'petucha' });
@@ -1550,6 +1553,7 @@ function layoutLinesFromOCR(host, items, col) {
                         if (smeta.verse != null)   sw1.setAttribute('data-verse',   String(smeta.verse));
                         if (smeta.verseStart)      sw1.setAttribute('data-verse-start', '1');
                         if (smeta.aliyahLabel)     sw1.setAttribute('data-aliyah-label', smeta.aliyahLabel);
+                        if (smeta.parashaLabel)    sw1.setAttribute('data-parasha-label', smeta.parashaLabel);
                         spair.appendChild(sw1);
                         var sglyph = document.createElement('span');
                         sglyph.className = 'maqafGlyph';
@@ -1560,27 +1564,12 @@ function layoutLinesFromOCR(host, items, col) {
                         if (snMeta.verse != null)   sw2.setAttribute('data-verse',   String(snMeta.verse));
                         if (snMeta.verseStart)      sw2.setAttribute('data-verse-start', '1');
                         if (snMeta.aliyahLabel)     sw2.setAttribute('data-aliyah-label', snMeta.aliyahLabel);
+                        if (snMeta.parashaLabel)    sw2.setAttribute('data-parasha-label', snMeta.parashaLabel);
                         spair.appendChild(sw2);
                         segEl.appendChild(spair);
                         inSeg++;
-                        if (smeta.verseStart) {
-                            gutterMarks.push({
-                                lineIdx: li,
-                                verse: smeta.verseStart.verse,
-                                chapter: smeta.verseStart.chapter,
-                                aliyah: smeta.aliyahLabel || null,
-                                wordEl: sw1,
-                            });
-                        }
-                        if (snMeta.verseStart) {
-                            gutterMarks.push({
-                                lineIdx: li,
-                                verse: snMeta.verseStart.verse,
-                                chapter: snMeta.verseStart.chapter,
-                                aliyah: snMeta.aliyahLabel || null,
-                                wordEl: sw2,
-                            });
-                        }
+                        pushGutterMark(gutterMarks, li, sw1, smeta);
+                        pushGutterMark(gutterMarks, li, sw2, snMeta);
                         swi++;
                         continue;
                     }
@@ -1590,17 +1579,10 @@ function layoutLinesFromOCR(host, items, col) {
                 if (smeta.verse != null)   sw.setAttribute('data-verse',   String(smeta.verse));
                 if (smeta.verseStart)      sw.setAttribute('data-verse-start', '1');
                 if (smeta.aliyahLabel)     sw.setAttribute('data-aliyah-label', smeta.aliyahLabel);
+                if (smeta.parashaLabel)    sw.setAttribute('data-parasha-label', smeta.parashaLabel);
                 segEl.appendChild(sw);
                 inSeg++;
-                if (smeta.verseStart) {
-                    gutterMarks.push({
-                        lineIdx: li,
-                        verse: smeta.verseStart.verse,
-                        chapter: smeta.verseStart.chapter,
-                        aliyah: smeta.aliyahLabel || null,
-                        wordEl: sw,
-                    });
-                }
+                pushGutterMark(gutterMarks, li, sw, smeta);
             }
             if (inSeg > 0) lineEl.appendChild(segEl);
             lines.appendChild(lineEl);
@@ -1638,6 +1620,7 @@ function layoutLinesFromOCR(host, items, col) {
                     if (meta.verse != null)   pw1.setAttribute('data-verse',   String(meta.verse));
                     if (meta.verseStart)      pw1.setAttribute('data-verse-start', '1');
                     if (meta.aliyahLabel)     pw1.setAttribute('data-aliyah-label', meta.aliyahLabel);
+                    if (meta.parashaLabel)    pw1.setAttribute('data-parasha-label', meta.parashaLabel);
                     pair.appendChild(pw1);
                     var pglyph = document.createElement('span');
                     pglyph.className = 'maqafGlyph';
@@ -1648,26 +1631,11 @@ function layoutLinesFromOCR(host, items, col) {
                     if (nextMeta.verse != null)   pw2.setAttribute('data-verse',   String(nextMeta.verse));
                     if (nextMeta.verseStart)      pw2.setAttribute('data-verse-start', '1');
                     if (nextMeta.aliyahLabel)     pw2.setAttribute('data-aliyah-label', nextMeta.aliyahLabel);
+                    if (nextMeta.parashaLabel)    pw2.setAttribute('data-parasha-label', nextMeta.parashaLabel);
                     pair.appendChild(pw2);
                     lineEl.appendChild(pair);
-                    if (meta.verseStart) {
-                        gutterMarks.push({
-                            lineIdx: li,
-                            verse: meta.verseStart.verse,
-                            chapter: meta.verseStart.chapter,
-                            aliyah: meta.aliyahLabel || null,
-                            wordEl: pw1,
-                        });
-                    }
-                    if (nextMeta.verseStart) {
-                        gutterMarks.push({
-                            lineIdx: li,
-                            verse: nextMeta.verseStart.verse,
-                            chapter: nextMeta.verseStart.chapter,
-                            aliyah: nextMeta.aliyahLabel || null,
-                            wordEl: pw2,
-                        });
-                    }
+                    pushGutterMark(gutterMarks, li, pw1, meta);
+                    pushGutterMark(gutterMarks, li, pw2, nextMeta);
                     wi++;
                     continue;
                 }
@@ -1677,16 +1645,9 @@ function layoutLinesFromOCR(host, items, col) {
             if (meta.verse != null)   w.setAttribute('data-verse',   String(meta.verse));
             if (meta.verseStart)      w.setAttribute('data-verse-start', '1');
             if (meta.aliyahLabel)     w.setAttribute('data-aliyah-label', meta.aliyahLabel);
+            if (meta.parashaLabel)    w.setAttribute('data-parasha-label', meta.parashaLabel);
             lineEl.appendChild(w);
-            if (meta.verseStart) {
-                gutterMarks.push({
-                    lineIdx: li,
-                    verse: meta.verseStart.verse,
-                    chapter: meta.verseStart.chapter,
-                    aliyah: meta.aliyahLabel || null,
-                    wordEl: w,
-                });
-            }
+            pushGutterMark(gutterMarks, li, w, meta);
         }
         // The next descriptor is a blank (= petucha) -> this line is
         // the end of a paragraph -> short.
@@ -2156,6 +2117,19 @@ function applyKashidaSpacing(linesEl) {
 //
 // We avoid using DOM scroll/client widths on the live line because flex
 // distribution makes those readings unreliable.
+
+function pushGutterMark(gutterMarks, lineIdx, wordEl, meta) {
+    if (!meta || (!meta.verseStart && !meta.parashaLabel)) return;
+    gutterMarks.push({
+        lineIdx: lineIdx,
+        verse: meta.verseStart ? meta.verseStart.verse : null,
+        chapter: meta.verseStart ? meta.verseStart.chapter : null,
+        aliyah: meta.aliyahLabel || null,
+        parasha: meta.parashaLabel || null,
+        wordEl: wordEl,
+    });
+}
+
 function layoutLines(host, items, col) {
     var grid = document.createElement('div');
     grid.className = 'sColGrid';
@@ -2208,11 +2182,13 @@ function layoutLines(host, items, col) {
             if (it.verse != null)   w.setAttribute('data-verse',   String(it.verse));
             if (it.verseStart)      w.setAttribute('data-verse-start', '1');
             if (it.aliyahLabel)     w.setAttribute('data-aliyah-label', it.aliyahLabel);
+            if (it.parashaLabel)    w.setAttribute('data-parasha-label', it.parashaLabel);
             var width = measureWord(it.tok.f) + 2;  // small safety
             packTokens.push({
                 t: 'w', el: w, width: width,
                 verseStart: it.verseStart,
                 aliyahLabel: it.aliyahLabel,
+                parashaLabel: it.parashaLabel,
             });
         } else if (it.kind === 'petucha') {
             packTokens.push({ t: 'P' });
@@ -2220,8 +2196,6 @@ function layoutLines(host, items, col) {
             packTokens.push({ t: 'S', width: 6 * 14 /* 6 char widths */ });
         } else if (it.kind === 'sefer') {
             packTokens.push({ t: 'sefer', heb: it.heb });
-        } else if (it.kind === 'parasha') {
-            // Skipped in body (breadcrumb already shows it)
         }
     }
 
@@ -2285,15 +2259,11 @@ function layoutLines(host, items, col) {
         line.appendChild(pt.el);
         widthOnLine += needed;
         itemsOnLine++;
-        if (pt.verseStart) {
-            gutterMarks.push({
-                lineIdx: lineIdx,
-                verse: pt.verseStart.verse,
-                chapter: pt.verseStart.chapter,
-                aliyah: pt.aliyahLabel || null,
-                wordEl: pt.el,
-            });
-        }
+        pushGutterMark(gutterMarks, lineIdx, pt.el, {
+            verseStart: pt.verseStart,
+            aliyahLabel: pt.aliyahLabel,
+            parashaLabel: pt.parashaLabel,
+        });
     }
     // NOTE: we do NOT tag the column's last line as sLineEndShort.
     // The user wants the bottom-of-column line to render edge-to-
@@ -2372,19 +2342,29 @@ function layoutGutter(gutter, lines, marks) {
             } catch (e) {}
         }
         entry.style.top = topPx + 'px';
-        // The aliyah label (if any) on the FIRST mark applies to the
-        // line as a whole — render it once, above any verse numbers.
+        // Parasha / aliyah labels on the FIRST mark that carries each —
+        // render once per line, above any verse numbers.
         for (var mi = 0; mi < b.marks.length; mi++) {
-            if (b.marks[mi].aliyah) {
+            if (b.marks[mi].parasha) {
+                var pl = document.createElement('div');
+                pl.className = 'sParashaLabel';
+                pl.textContent = b.marks[mi].parasha;
+                entry.appendChild(pl);
+                break;
+            }
+        }
+        for (var mi2 = 0; mi2 < b.marks.length; mi2++) {
+            if (b.marks[mi2].aliyah) {
                 var al = document.createElement('div');
                 al.className = 'sAliyahLabel';
-                al.textContent = b.marks[mi].aliyah;
+                al.textContent = b.marks[mi2].aliyah;
                 entry.appendChild(al);
                 break;
             }
         }
         for (var mj = 0; mj < b.marks.length; mj++) {
             var m2 = b.marks[mj];
+            if (m2.verse == null) continue;
             var vn = document.createElement('div');
             vn.className = 'sVerseNum verseNum';
             vn.setAttribute('data-verse', String(m2.verse));

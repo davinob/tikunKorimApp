@@ -392,6 +392,13 @@ body {
     font-weight: bold;
     margin-bottom: 1px;
 }
+.sParashaLabel {
+    font-size: calc(var(--fontSizeIvrit) * 0.62);
+    color: var(--colorPrimary);
+    font-weight: bold;
+    margin-bottom: 2px;
+    line-height: 1.1;
+}
 .sVerseNum {
     display: inline-block;
     font-size: calc(var(--fontSizeIvrit) * 0.65);
