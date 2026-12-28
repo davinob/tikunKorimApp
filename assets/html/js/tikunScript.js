@@ -496,13 +496,9 @@ function clearAllOverrides() {
     repackPreservingPosition();
 }
 
-// Cycle the visible mode of a single word through:
-//     stam (nothing) -> taam -> taam+nikud -> stam
-// We compute the next mode from the word's currently resolved mode,
-// then write per-word overrides so it renders that way. If the chosen
-// mode happens to equal the inherited (verse + global) mode, we strip
-// the per-word overrides so the word stays "clean" and continues to
-// follow global toggles.
+// A single tap on a word toggles its ta'amim. A double tap toggles
+// its nikud. The two marks stay independent, so a word can show
+// ta'amim alone, nikud alone, both, or neither.
 var WORD_CYCLE = ['stam', 'taam', 'full'];
 
 function inheritedAxesForWord(wordEl) {
@@ -524,7 +520,7 @@ function inheritedAxesForWord(wordEl) {
 
 function applyModeToWord(wordEl, mode) {
     var inh = inheritedAxesForWord(wordEl);
-    var wantNikud = (mode === 'full');
+    var wantNikud = (mode === 'full' || mode === 'nikud');
     var wantTaam  = (mode === 'taam' || mode === 'full');
     var ti = wordEl.getAttribute('data-tok-idx');
     var rec = (ti != null) ? (WORD_OV[ti] || {}) : null;
@@ -550,33 +546,39 @@ function applyModeToWord(wordEl, mode) {
     syncOverrideHighlights();
 }
 
-function cycleWordMode(wordEl) {
+function wordAxes(wordEl) {
     var g = getGlobals();
-    var nikudOn = resolveAxis(wordEl, 'nikud', g.nikud);
-    var taamOn  = resolveAxis(wordEl, 'taam',  g.taam);
-    var current = modeFromAxes(nikudOn, taamOn);
-    // Map any out-of-cycle current mode (e.g. 'nikud' alone) to the
-    // nearest cycle entry so the next step is still predictable.
-    var idx = WORD_CYCLE.indexOf(current);
-    if (idx === -1) {
-        idx = (current === 'nikud') ? WORD_CYCLE.indexOf('full')
-                                    : WORD_CYCLE.indexOf('stam');
-    }
-    var next = WORD_CYCLE[(idx + 1) % WORD_CYCLE.length];
-    // First, persist the chosen override on the tapped word. We
-    // pre-compute the verse key so we can find this word again
-    // AFTER the column re-pack rebuilds the DOM.
-    var key = verseKeyFromWord(wordEl);
-    var ti = wordEl.getAttribute('data-tok-idx');
-    applyModeToWord(wordEl, next);
-    // Then re-pack the column. A single-word width change can ripple
-    // through the line it lives on (and any line after it whose
-    // contents shifted), so the previous "in-place" approach left
-    // visibly broken justification on the affected lines until
-    // reload. The re-pack also keeps the global font-size in sync
-    // when the busiest line was the one this word sits on.
+    return {
+        nikud: resolveAxis(wordEl, 'nikud', g.nikud),
+        taam: resolveAxis(wordEl, 'taam', g.taam)
+    };
+}
+
+function setWordAxes(wordEl, nikudOn, taamOn) {
+    applyModeToWord(wordEl, modeFromAxes(nikudOn, taamOn));
+    // A single-word width change can ripple through the line it lives
+    // on, so the column is packed again after the override is stored.
     repackPreservingPosition();
-    return next;
+    return modeFromAxes(nikudOn, taamOn);
+}
+
+function cycleWordMode(wordEl) {
+    var axes = wordAxes(wordEl);
+    return setWordAxes(wordEl, axes.nikud, !axes.taam);
+}
+
+function toggleWordNikud(wordEl) {
+    var axes = wordAxes(wordEl);
+    return setWordAxes(wordEl, !axes.nikud, axes.taam);
+}
+
+function findWordByTokIdx(tokIdx) {
+    if (tokIdx == null) return null;
+    var words = document.getElementsByClassName('word');
+    for (var i = 0; i < words.length; i++) {
+        if (words[i].getAttribute('data-tok-idx') === String(tokIdx)) return words[i];
+    }
+    return null;
 }
 
 function clearWordOverride(wordEl) {
@@ -803,13 +805,12 @@ function buildColumnsByWordCount(tokens) {
 //
 // Practice aid for the baal kore: a one-sign-at-a-time roll of the
 // cantillation marks on the current page, with no word attached.
-// Hidden until the reader taps the page header five times in a row.
+// The help button in the header shows and hides the square.
 // Pairs that are chanted as one unit (kadma ve-azla, mahpach-pashta,
 // and the other named pairs below) occupy a single roll step.
 
 var TAAM_ROLL_KEY = 'tk_taamRoll';
 var TAAM_ROLL_POS_KEY = 'tk_taamRollPos';
-var TAAM_ROLL_TAP_GAP_MS = 800;
 var TAAM_ROLL_ITEMS = [];
 var TAAM_ROLL_IDX = 0;
 var TAAM_ROLL_COL = -1;
@@ -1370,31 +1371,20 @@ function wireTaamRollGestures() {
     }
 }
 
-function wireTaamRollHeaderUnlock() {
-    var bar = document.querySelector('.readTopBar');
-    if (!bar || bar.__taamUnlockWired) return;
-    bar.__taamUnlockWired = true;
-    var taps = 0;
-    var lastTap = 0;
-    bar.addEventListener('click', function (e) {
-        var t = e.target;
-        while (t && t !== bar) {
-            if (t.tagName === 'BUTTON') return;
-            t = t.parentNode;
-        }
-        var now = Date.now();
-        if (now - lastTap > TAAM_ROLL_TAP_GAP_MS) taps = 0;
-        lastTap = now;
-        taps++;
-        if (taps < 5) return;
-        taps = 0;
-        var next = !isTaamRollOn();
-        setTaamRollOn(next);
-        GLOBAL_FONT_SIZE = 0;
-        GLOBAL_FONT_AVAIL_WIDTH = 0;
-        TAAM_ROLL_COL = -1;
-        if (typeof COLUMN_IDX === 'number' && COLUMNS) renderColumn(COLUMN_IDX);
-    });
+function syncTaamRollHelpButton() {
+    var btn = document.getElementById('btnTaamHelp');
+    if (!btn || !btn.classList) return;
+    btn.classList.toggle('active', isTaamRollOn());
+}
+
+function toggleTaamRollHelp() {
+    var next = !isTaamRollOn();
+    setTaamRollOn(next);
+    GLOBAL_FONT_SIZE = 0;
+    GLOBAL_FONT_AVAIL_WIDTH = 0;
+    TAAM_ROLL_COL = -1;
+    syncTaamRollHelpButton();
+    if (typeof COLUMN_IDX === 'number' && COLUMNS) renderColumn(COLUMN_IDX);
 }
 
 function gestureStartedOnTaamRoll(target) {
@@ -3025,19 +3015,10 @@ function hebrewNumeral(n) {
 // ==================== NAV + BREADCRUMB ====================
 
 function updateBreadcrumb() {
-    // Breadcrumb at the top now ONLY shows the sefer name + chapter:verse
-    // anchor for the column. Parasha + aliyah info has moved to the
-    // bottom info bar (which is the more useful "where am I in the
-    // weekly reading" indicator).
-    var bc = document.getElementById('readBreadcrumb');
-    if (!bc || !COLUMNS) return;
-    var col = COLUMNS[COLUMN_IDX];
-    var bits = [];
-    if (col.seferHeb) bits.push(col.seferHeb);
-    if (col.chapter && col.verse) {
-        bits.push(hebrewNumeral(col.chapter) + ' · ' + hebrewNumeral(col.verse));
-    }
-    bc.textContent = bits.join(' · ') || '—';
+    // The header no longer shows the sefer, chapter and verse. Those
+    // stay in the verse gutter and the bottom bar. The help button
+    // state is refreshed here because the column render calls this.
+    syncTaamRollHelpButton();
 }
 
 function updateColInfo() {
@@ -3399,6 +3380,46 @@ function wireTapEvents() {
         }
     }, { passive: true });
 
+    // A single tap waits briefly so a second tap on the same word can
+    // be read as a double tap. The single tap toggles ta'amim; the
+    // double tap toggles nikud.
+    var pendingWordTok = null;
+    var pendingWordTimer = null;
+    var lastWordTapAt = 0;
+    var WORD_DOUBLE_TAP_MS = 320;
+
+    function clearPendingWordTap() {
+        if (pendingWordTimer) {
+            clearTimeout(pendingWordTimer);
+            pendingWordTimer = null;
+        }
+        pendingWordTok = null;
+    }
+    function applyPendingWordTap() {
+        var tok = pendingWordTok;
+        clearPendingWordTap();
+        var wordEl = findWordByTokIdx(tok);
+        if (!wordEl) return;
+        var next = cycleWordMode(wordEl);
+        dbg('TAP word ' + wordEl.getAttribute('data-f') + ' -> ' + next);
+    }
+    function onWordTap(wordEl) {
+        var tok = wordEl.getAttribute('data-tok-idx');
+        var now = Date.now();
+        if (pendingWordTok != null && pendingWordTok === tok &&
+            now - lastWordTapAt <= WORD_DOUBLE_TAP_MS) {
+            clearPendingWordTap();
+            var live = findWordByTokIdx(tok) || wordEl;
+            var nextN = toggleWordNikud(live);
+            dbg('DOUBLE TAP word ' + live.getAttribute('data-f') + ' -> ' + nextN);
+            return;
+        }
+        if (pendingWordTok != null) applyPendingWordTap();
+        pendingWordTok = tok;
+        lastWordTapAt = now;
+        pendingWordTimer = setTimeout(applyPendingWordTap, WORD_DOUBLE_TAP_MS);
+    }
+
     stage.addEventListener('click', function (e) {
         if (touchMoved) {
             touchMoved = false;
@@ -3406,6 +3427,10 @@ function wireTapEvents() {
         }
         var target = findActionable(e.target);
         if (!target) return;
+        if (target.kind === 'word') {
+            onWordTap(target.el);
+            return;
+        }
         fireTap(target);
     });
 }
@@ -3584,7 +3609,7 @@ function initReadPage() {
     initDebugBar();
     syncToggleBar();
     applyTaamRollBodyClass();
-    wireTaamRollHeaderUnlock();
+    syncTaamRollHelpButton();
     // First-launch intro popup. The Flutter app boots straight into the
     // reader (via indexIntro.html → ?parasha=…), so the home screen
     // isn't necessarily the first thing the user sees — we have to

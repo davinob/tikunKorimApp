@@ -283,13 +283,12 @@ body {
 }
 .readTopBar .iconBtn:hover { background: rgba(255,255,255,0.28); }
 .readTopBar .iconBtn:active { background: rgba(255,255,255,0.32); }
-.readBreadcrumb {
-    flex: 1 1 auto;
-    min-width: 0;
-    text-align: center;
-    font-size: 24px; color: #fff;
-    font-family: var(--torahFontStack);
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+.readTopBar #btnTaamHelp {
+    margin-inline: auto;
+}
+.readTopBar #btnTaamHelp.active {
+    background: #fff;
+    color: var(--colorPrimary);
 }
 
 /* Always-visible toggle pills in the top bar. */

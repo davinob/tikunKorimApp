@@ -375,29 +375,32 @@ console.log('\n[4] Re-enable both -> back to full');
 ctx.toggleNikud(); ctx.toggleTaam();
 assert(w.textContent === w.getAttribute('data-f'), 'word shows full again');
 
-console.log('\n[5] Tap word once -> cycle from full to stam (start of cycle)');
+console.log('\n[5] Tap word once -> taam turns off and nikud stays');
 let nextMode = ctx.cycleWordMode(w);
-assert(nextMode === 'stam', `cycle returned "${nextMode}", want "stam"`);
-assert(w.textContent === w.getAttribute('data-s'),
-  `word shows stam ("${w.textContent}")`);
-assert(w.getAttribute('data-ov-nikud') === 'off' &&
-       w.getAttribute('data-ov-taam') === 'off',
-  'both axis overrides set to off');
+assert(nextMode === 'nikud', `tap returned "${nextMode}", want "nikud"`);
+assert(w.textContent === w.getAttribute('data-n'),
+  `word shows nikud only ("${w.textContent}")`);
+assert(w.getAttribute('data-ov-taam') === 'off',
+  'taam override set to off');
 
-console.log('\n[6] Tap same word -> stam -> taam');
+console.log('\n[6] Tap same word again -> taam comes back');
 nextMode = ctx.cycleWordMode(w);
-assert(nextMode === 'taam', `cycle returned "${nextMode}", want "taam"`);
-assert(w.textContent === w.getAttribute('data-t'),
-  `word shows taam-only ("${w.textContent}")`);
-
-console.log('\n[7] Tap same word -> taam -> full (back to inherited)');
-nextMode = ctx.cycleWordMode(w);
-assert(nextMode === 'full', `cycle returned "${nextMode}", want "full"`);
+assert(nextMode === 'full', `tap returned "${nextMode}", want "full"`);
 assert(w.textContent === w.getAttribute('data-f'),
-  `word shows full ("${w.textContent}")`);
+  `word shows full again ("${w.textContent}")`);
+
+console.log('\n[7] Double tap -> nikud turns off and taam stays');
+nextMode = ctx.toggleWordNikud(w);
+assert(nextMode === 'taam', `double tap returned "${nextMode}", want "taam"`);
+assert(w.textContent === w.getAttribute('data-t'),
+  `word shows taam only ("${w.textContent}")`);
+nextMode = ctx.toggleWordNikud(w);
+assert(nextMode === 'full', `second double tap returned "${nextMode}", want "full"`);
+assert(w.textContent === w.getAttribute('data-f'),
+  `word shows full again ("${w.textContent}")`);
 assert(w.getAttribute('data-ov-nikud') == null &&
        w.getAttribute('data-ov-taam') == null,
-  'overrides cleared once we land back on inherited mode');
+  'overrides cleared once both marks match the inherited mode');
 
 console.log('\n[8] Tap on verse number cycles full -> stam for the whole verse');
 let nextV = ctx.cycleVerseModeByKey(wVerseKey);
@@ -411,11 +414,11 @@ assert(w2.textContent === w2.getAttribute('data-s'),
 assert(w.textContent === w.getAttribute('data-s'),
   `first word also inherits verse-level stam ("${w.textContent}")`);
 
-console.log('\n[9] Per-word override beats verse: tap word w cycles independently');
+console.log('\n[9] Per-word override beats verse: tap word w toggles its taam');
 nextMode = ctx.cycleWordMode(w);
-assert(nextMode === 'taam', `word cycle returned "${nextMode}", want "taam"`);
+assert(nextMode === 'taam', `word tap returned "${nextMode}", want "taam"`);
 assert(w.textContent === w.getAttribute('data-t'),
-  `word w shows taam-only ("${w.textContent}")`);
+  `word w shows taam only ("${w.textContent}")`);
 assert(w2.textContent === w2.getAttribute('data-s'),
   `sibling w2 still stam (verse-level)`);
 
@@ -981,12 +984,11 @@ for (const [ref, label] of refsToCheck) {
         'WORD_OV starts empty after clearAllOverrides');
 
     const next = ctx.cycleWordMode(beforeWord);
-    assert(next === 'stam',
-        `tap from full lands on stam (got "${next}")`);
+    assert(next === 'nikud',
+        `tap from full turns taam off and leaves nikud (got "${next}")`);
     assert(ctx.WORD_OV[tokIdx] &&
-           ctx.WORD_OV[tokIdx].nikud === 'off' &&
            ctx.WORD_OV[tokIdx].taam === 'off',
-        `WORD_OV["${tokIdx}"] persisted as {nikud:off, taam:off}`);
+        `WORD_OV["${tokIdx}"] persisted taam off`);
 
     // Force a fresh build of the same word from scratch (this is
     // exactly what repackPreservingPosition() does in the real app
@@ -996,13 +998,12 @@ for (const [ref, label] of refsToCheck) {
     // getBoundingClientRect.
     const tk = TORAH.tokens[Number(tokIdx)];
     const rebuilt = ctx.makeWordEl(tk, Number(tokIdx));
-    assert(rebuilt.getAttribute('data-ov-nikud') === 'off' &&
-           rebuilt.getAttribute('data-ov-taam') === 'off',
-        'rebuilt .word has data-ov-* restored from WORD_OV');
-    const sVar = tk.s != null ? tk.s : tk.f;
-    assert(rebuilt.textContent === sVar,
-        `rebuilt .word renders stam variant after re-pack ` +
-        `(got "${rebuilt.textContent}", want "${sVar}")`);
+    assert(rebuilt.getAttribute('data-ov-taam') === 'off',
+        'rebuilt .word has the taam override restored from WORD_OV');
+    const nVar = tk.n != null ? tk.n : tk.f;
+    assert(rebuilt.textContent === nVar,
+        `rebuilt .word renders nikud variant after re-pack ` +
+        `(got "${rebuilt.textContent}", want "${nVar}")`);
 
     ctx.clearAllOverrides();
 }
@@ -1408,7 +1409,7 @@ console.log('\n[taam roll] extraction and sung-together pairs');
     ctx.setTaamRollOn(false);
     ctx.renderColumn(0);
     assert(document.getElementsByClassName('sTaamRoll').length === 0,
-        'roll stays hidden until the header unlock');
+        'roll stays hidden until the help button shows it');
 }
 
 console.log(`\n--- ${passes} passed, ${fails} failed ---`);
