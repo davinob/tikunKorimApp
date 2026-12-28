@@ -1330,8 +1330,10 @@ console.log('\n[taam roll] extraction and sung-together pairs');
     const grid = column.querySelector('.sColGrid');
     assert(grid && grid.children[0].classList.contains('sColGutter'),
         'verse-number gutter stays the first (right-hand) grid child');
-    assert(grid && grid.children[1].classList.contains('sTaamRoll'),
-        'taam roll sits immediately left of the verse numbers');
+    assert(grid && grid.children[1].classList.contains('sTaamRollSlot'),
+        'taam roll slot sits immediately left of the verse numbers');
+    assert(grid.children[1].getElementsByClassName('sTaamRoll').length === 1,
+        'taam roll is mounted inside that slot');
     ctx.jumpTaamRollToVerse(1, 2);
     assert(ctx.TAAM_ROLL_ITEMS[ctx.TAAM_ROLL_IDX].verse === 2,
         'tapping a verse number starts the roll on that verse');

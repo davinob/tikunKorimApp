@@ -422,33 +422,36 @@ body {
     background: rgba(176, 123, 45, 0.22);
 }
 
-/* Hidden ta'am roll: sits immediately to the left of the verse-number
-   gutter (RTL flex puts the gutter first, on the right). Sticky so the
-   current sign stays in view while the reader scrolls the column. */
+/* Hidden ta'am roll: the slot sits immediately to the left of the
+   verse-number gutter (RTL flex puts the gutter first, on the right)
+   and keeps that width reserved. The roll itself is fixed to the
+   vertical middle of the screen. */
+.sTaamRollSlot,
 .sTaamRoll {
     display: none;
+}
+body.taamRollOn .sTaamRollSlot {
+    display: block;
+    flex: 0 0 auto;
+    width: 3.3em;
+    min-width: 3.3em;
+    align-self: stretch;
 }
 body.taamRollOn .sTaamRoll {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    flex: 0 0 auto;
     width: 3.3em;
-    min-width: 3.3em;
-    position: sticky;
-    top: 8px;
-    align-self: flex-start;
     height: 8.4em;
-    margin-left: 2px;
-    margin-right: 2px;
+    margin: 0;
     border-left: 1px solid #ecdcb6;
     border-right: 1px solid #ecdcb6;
     background: rgba(253, 246, 227, 0.96);
     touch-action: none;
     user-select: none;
     cursor: ns-resize;
-    z-index: 2;
+    z-index: 4;
 }
 .sTaamRollHint {
     font-size: 0.55em;
