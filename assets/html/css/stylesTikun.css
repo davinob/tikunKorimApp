@@ -433,8 +433,8 @@ body {
 body.taamRollOn .sTaamRollSlot {
     display: block;
     flex: 0 0 auto;
-    width: 7.4em;
-    min-width: 7.4em;
+    width: 4.6em;
+    min-width: 4.6em;
     align-self: stretch;
 }
 body.taamRollOn .sTaamRoll {
@@ -442,7 +442,7 @@ body.taamRollOn .sTaamRoll {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    width: 7.4em;
+    width: 4.6em;
     overflow: visible;
     margin: 0;
     border-left: 1px solid #ecdcb6;
@@ -466,18 +466,10 @@ body.taamRollOn .sTaamRoll {
 .sTaamRollNext {
     align-items: center;
     justify-content: center;
-    padding-left: 0.55em;
-    box-sizing: border-box;
 }
 /* Combining ta'amim stay small beside a narrow base, so the roll uses a
-   large font and a short box. The mark paints outside that box and stays
+   larger font and a short box. The mark paints outside that box and stays
    fully visible. A pair is drawn a little smaller so both signs fit. */
-.sTaamRollSide .sTaamGlyph {
-    font-size: 11em;
-    width: 0.36em;
-    height: 0.36em;
-    opacity: 0.84;
-}
 .sTaamRollWindow {
     flex: 0 0 auto;
     display: flex;
@@ -485,11 +477,11 @@ body.taamRollOn .sTaamRoll {
     align-items: center;
     justify-content: center;
     width: 100%;
-    min-height: 7.4em;
+    min-height: 4.2em;
     overflow: visible;
     /* The combining mark paints toward the left of its base, so the
        current sign is shifted right to sit in the middle of the roll. */
-    padding: 0.35em 0 0.35em 0.85em;
+    padding: 0.25em 0;
     box-sizing: border-box;
 }
 .sTaamRollSigns {
@@ -499,7 +491,7 @@ body.taamRollOn .sTaamRoll {
     align-items: center;
     justify-content: center;
     gap: 0;
-    min-height: 6.6em;
+    min-height: 3.4em;
     overflow: visible;
 }
 .sTaamGlyph {
@@ -507,23 +499,21 @@ body.taamRollOn .sTaamRoll {
     align-items: center;
     justify-content: center;
     font-family: var(--torahFontStack);
-    font-size: 20em;
+    font-size: 11em;
     line-height: 1;
     width: 0.34em;
     height: 0.36em;
     overflow: visible;
     color: var(--colorScrollInk);
+    /* Combining marks paint left of the narrow base. The shift is in
+       pixels because this glyph's own font-size is very large. */
+    transform: translateX(12px);
 }
 .sTaamRollSigns:has(.sTaamGlyph + .sTaamGlyph) .sTaamGlyph {
-    font-size: 9.2em;
+    font-size: 6.2em;
     width: 0.36em;
 }
 .sTaamGlyphBare {
-    font-size: 7.2em;
-    width: auto;
-    height: auto;
-}
-.sTaamRollSide .sTaamGlyphBare {
     font-size: 4em;
     width: auto;
     height: auto;

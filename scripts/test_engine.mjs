@@ -1346,6 +1346,12 @@ console.log('\n[taam roll] extraction and sung-together pairs');
         'taam roll slot sits immediately left of the verse numbers');
     assert(grid.children[1].getElementsByClassName('sTaamRoll').length === 1,
         'taam roll is mounted inside that slot');
+    const roll = rolls[0];
+    assert(roll.getElementsByClassName('sTaamRollSigns').length === 1,
+        'roll draws only the current taam');
+    assert(roll.getElementsByClassName('sTaamRollPrev').length === 1 &&
+        roll.getElementsByClassName('sTaamRollNext').length === 1,
+        'empty strips above and below the current taam stay as tap targets');
     ctx.jumpTaamRollToVerse(1, 2);
     assert(ctx.TAAM_ROLL_ITEMS[ctx.TAAM_ROLL_IDX].verse === 2,
         'tapping a verse number starts the roll on that verse');

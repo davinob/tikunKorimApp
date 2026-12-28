@@ -1051,25 +1051,20 @@ function renderTaamRollFace() {
     var roll = findTaamRoll();
     if (!roll) return;
     var item = TAAM_ROLL_ITEMS[TAAM_ROLL_IDX] || null;
-    var prev = TAAM_ROLL_IDX > 0 ? TAAM_ROLL_ITEMS[TAAM_ROLL_IDX - 1] : null;
-    var next = TAAM_ROLL_IDX < TAAM_ROLL_ITEMS.length - 1
-        ? TAAM_ROLL_ITEMS[TAAM_ROLL_IDX + 1]
-        : null;
     var verseLabel = '';
     if (item && item.verse) verseLabel = hebrewNumeral(item.verse);
+    // Only the current ta'am is drawn. The empty strips above and below
+    // it stay as tap targets: anywhere above steps back, anywhere below
+    // steps forward.
     roll.innerHTML =
-        '<div class="sTaamRollSide sTaamRollPrev" data-roll-step="-1">' +
-            '<div class="sTaamRollSigns">' + taamItemHtml(prev) + '</div>' +
-        '</div>' +
+        '<div class="sTaamRollSide sTaamRollPrev" data-roll-step="-1"></div>' +
         '<div class="sTaamRollWindow">' +
             '<div class="sTaamRollSigns">' + taamItemHtml(item) + '</div>' +
             (verseLabel
                 ? '<div class="sTaamRollVerse">' + verseLabel + '</div>'
                 : '') +
         '</div>' +
-        '<div class="sTaamRollSide sTaamRollNext" data-roll-step="1">' +
-            '<div class="sTaamRollSigns">' + taamItemHtml(next) + '</div>' +
-        '</div>';
+        '<div class="sTaamRollSide sTaamRollNext" data-roll-step="1"></div>';
     highlightTaamRollVerse(item);
 }
 
