@@ -1092,19 +1092,61 @@ function stepTaamRoll(delta) {
     renderTaamRollFace();
 }
 
-function jumpTaamRollToVerse(chapter, verse) {
-    if (!isTaamRollOn()) return false;
-    var ch = String(chapter || '');
-    var v = String(verse || '');
-    for (var i = 0; i < TAAM_ROLL_ITEMS.length; i++) {
-        var it = TAAM_ROLL_ITEMS[i];
-        if (String(it.verse) === v && String(it.chapter || '') === ch) {
-            TAAM_ROLL_IDX = i;
-            renderTaamRollFace();
-            return true;
+function rollItemMatchesVerse(item, chapter, verse) {
+    return !!item &&
+        String(item.verse) === String(verse) &&
+        String(item.chapter || '') === String(chapter || '');
+}
+
+function rollItemIsAfterVerse(item, chapter, verse) {
+    if (!item) return false;
+    var ch = Number(chapter) || 0;
+    var v = Number(verse) || 0;
+    var itemCh = Number(item.chapter) || 0;
+    var itemVerse = Number(item.verse) || 0;
+    if (itemCh !== ch) return itemCh > ch;
+    return itemVerse > v;
+}
+
+function columnTaamRollItems(colIdx) {
+    if (colIdx === COLUMN_IDX && TAAM_ROLL_COL === COLUMN_IDX) return TAAM_ROLL_ITEMS;
+    if (!COLUMNS || !COLUMNS[colIdx]) return [];
+    return collectColumnTaamRoll(COLUMNS[colIdx]);
+}
+
+// A verse number can sit at the bottom of a page while every ta'am the
+// roll shows for that verse is on the next page. Prefer the first roll
+// item of the tapped verse, even if that item is on a later page. If the
+// verse itself has no roll item, take the next roll item after it.
+function findTaamRollTargetFromVerse(chapter, verse) {
+    if (!COLUMNS || typeof COLUMN_IDX !== 'number') return null;
+    var sefer = COLUMNS[COLUMN_IDX] ? COLUMNS[COLUMN_IDX].sefer : null;
+    var fallback = null;
+    for (var c = COLUMN_IDX; c < COLUMNS.length; c++) {
+        var col = COLUMNS[c];
+        var sameSefer = !sefer || !col || !col.sefer || col.sefer === sefer;
+        var items = columnTaamRollItems(c);
+        for (var i = 0; i < items.length; i++) {
+            if (sameSefer && rollItemMatchesVerse(items[i], chapter, verse)) {
+                return { col: c, idx: i };
+            }
+            if (!fallback && (!sameSefer || rollItemIsAfterVerse(items[i], chapter, verse))) {
+                fallback = { col: c, idx: i };
+            }
         }
     }
-    return false;
+    return fallback;
+}
+
+function jumpTaamRollToVerse(chapter, verse) {
+    if (!isTaamRollOn()) return false;
+    var target = findTaamRollTargetFromVerse(chapter, verse);
+    if (!target) return false;
+    if (target.col !== COLUMN_IDX) renderColumn(target.col);
+    if (!TAAM_ROLL_ITEMS.length || target.idx >= TAAM_ROLL_ITEMS.length) return false;
+    TAAM_ROLL_IDX = target.idx;
+    renderTaamRollFace();
+    return true;
 }
 
 function syncTaamRoll(preserveIdx) {
@@ -3192,8 +3234,10 @@ function wireTapEvents() {
             var v  = target.el.getAttribute('data-verse');
             if (v) {
                 // With the hidden roll open, a verse-number tap chooses
-                // where the roll starts. The usual verse display cycle
-                // stays on the word taps and the top-bar toggles.
+                // where the roll starts. If this page has no roll ta'am
+                // for that verse, the roll continues on the next page.
+                // The usual verse display cycle stays on the word taps
+                // and the top-bar toggles.
                 if (isTaamRollOn()) {
                     jumpTaamRollToVerse(ch, v);
                     dbg('TAP verse ' + ch + ':' + v + ' -> taam roll');

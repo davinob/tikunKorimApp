@@ -1355,6 +1355,16 @@ console.log('\n[taam roll] extraction and sung-together pairs');
     ctx.jumpTaamRollToVerse(1, 2);
     assert(ctx.TAAM_ROLL_ITEMS[ctx.TAAM_ROLL_IDX].verse === 2,
         'tapping a verse number starts the roll on that verse');
+    ctx.renderColumn(16);
+    const bottomVerseItems = ctx.collectColumnTaamRoll(ctx.COLUMNS[16])
+        .filter((it) => it.chapter === 18 && it.verse === 23);
+    assert(bottomVerseItems.length === 0,
+        'column 16 ends on a verse whose roll taamim are not on that page');
+    const jumped = ctx.jumpTaamRollToVerse(18, 23);
+    const landed = ctx.TAAM_ROLL_ITEMS[ctx.TAAM_ROLL_IDX];
+    assert(jumped && ctx.COLUMN_IDX === 17 && landed &&
+        landed.chapter === 18 && landed.verse === 23,
+        'tapping that bottom verse shows its first roll taam from the next page');
     ctx.setTaamRollOn(false);
     ctx.renderColumn(0);
     assert(column.getElementsByClassName('sTaamRoll').length === 0,
