@@ -3915,6 +3915,55 @@ function _ensureHelpOverlay() {
     return ov;
 }
 
+function somekhInfoOverlayHtml() {
+    return ''
+        + '<div class="overlayCard helpCard">'
+        + '  <div class="overlayTitle">'
+        + '    איך קוראים ומסמכים'
+        + '    <span class="helpTitleEn">Reading and the Somekh</span>'
+        + '  </div>'
+        + '  <div class="helpBlock helpBlockHe">'
+        + '    <div class="helpRow">'
+        + '      <span class="helpGesture">לחיצה על מילה</span>'
+        + '      <span class="helpDesc">מציגה את הטעמים, או מסירה אותם אם הם כבר מוצגים.</span>'
+        + '    </div>'
+        + '    <div class="helpRow">'
+        + '      <span class="helpGesture">לחיצה כפולה על מילה</span>'
+        + '      <span class="helpDesc">מציגה את הניקוד, או מסירה אותו אם הוא כבר מוצג.</span>'
+        + '    </div>'
+        + '    <div class="helpRow">'
+        + '      <span class="helpGesture">לחיצה על מספר פסוק</span>'
+        + '      <span class="helpDesc">כשסומך כבוי, אותה לחיצה ולחיצה כפולה חלות על כל המילים בפסוק.</span>'
+        + '    </div>'
+        + '    <div class="helpRow">'
+        + '      <span class="helpGesture">כפתור הסומך</span>'
+        + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. הם מתחילים מהפסוק שנבחר במספרים שמימין. לחיצה ארוכה מקדמת את הטעמים לבד, כל טעם 2 שניות. לחיצה עוצרת. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
+        + '    </div>'
+        + '  </div>'
+        + '  <div class="helpBlock helpBlockEn">'
+        + '    <div class="helpRow">'
+        + '      <span class="helpGesture">Tap a word</span>'
+        + '      <span class="helpDesc">Shows its cantillation, or hides it if it is already shown.</span>'
+        + '    </div>'
+        + '    <div class="helpRow">'
+        + '      <span class="helpGesture">Double-tap a word</span>'
+        + '      <span class="helpDesc">Shows its vowels, or hides them if they are already shown.</span>'
+        + '    </div>'
+        + '    <div class="helpRow">'
+        + '      <span class="helpGesture">Tap a verse number</span>'
+        + '      <span class="helpDesc">While the Somekh square is off, the same tap and double tap apply to every word in that verse.</span>'
+        + '    </div>'
+        + '    <div class="helpRow">'
+        + '      <span class="helpGesture">The Somekh button</span>'
+        + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. They start from the verse you select in the numbers on the right. A long press advances the marks by itself, one every 2 seconds. A tap stops that. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
+        + '    </div>'
+        + '  </div>'
+        + '  <div class="overlayActions helpActions">'
+        + '    <button class="tBtn primary" onclick="closeSomekhInfo()">הבנתי / Got it</button>'
+        + '  </div>'
+        + '</div>';
+}
+
 function showSomekhInfo() {
     var ov = document.getElementById('somekhInfoOverlay');
     if (!ov) {
@@ -3924,54 +3973,9 @@ function showSomekhInfo() {
         ov.addEventListener('click', function (e) {
             if (e.target === ov) closeSomekhInfo();
         });
-        ov.innerHTML = ''
-            + '<div class="overlayCard helpCard">'
-            + '  <div class="overlayTitle">'
-            + '    איך קוראים ומסמכים'
-            + '    <span class="helpTitleEn">Reading and the Somekh</span>'
-            + '  </div>'
-            + '  <div class="helpBlock helpBlockHe">'
-            + '    <div class="helpRow">'
-            + '      <span class="helpGesture">לחיצה על מילה</span>'
-            + '      <span class="helpDesc">מציגה את הטעמים, או מסירה אותם אם הם כבר מוצגים.</span>'
-            + '    </div>'
-            + '    <div class="helpRow">'
-            + '      <span class="helpGesture">לחיצה כפולה על מילה</span>'
-            + '      <span class="helpDesc">מציגה את הניקוד, או מסירה אותו אם הוא כבר מוצג.</span>'
-            + '    </div>'
-            + '    <div class="helpRow">'
-            + '      <span class="helpGesture">לחיצה על מספר פסוק</span>'
-            + '      <span class="helpDesc">כשסומך כבוי, אותה לחיצה ולחיצה כפולה חלות על כל המילים בפסוק.</span>'
-            + '    </div>'
-            + '    <div class="helpRow">'
-            + '      <span class="helpGesture">כפתור הסומך</span>'
-            + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. הם מתחילים מהפסוק שנבחר במספרים שמימין. לחיצה ארוכה מקדמת את הטעמים לבד, כל טעם שתי שניות. לחיצה עוצרת. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
-            + '    </div>'
-            + '  </div>'
-            + '  <div class="helpBlock helpBlockEn">'
-            + '    <div class="helpRow">'
-            + '      <span class="helpGesture">Tap a word</span>'
-            + '      <span class="helpDesc">Shows its cantillation, or hides it if it is already shown.</span>'
-            + '    </div>'
-            + '    <div class="helpRow">'
-            + '      <span class="helpGesture">Double-tap a word</span>'
-            + '      <span class="helpDesc">Shows its vowels, or hides them if they are already shown.</span>'
-            + '    </div>'
-            + '    <div class="helpRow">'
-            + '      <span class="helpGesture">Tap a verse number</span>'
-            + '      <span class="helpDesc">While the Somekh square is off, the same tap and double tap apply to every word in that verse.</span>'
-            + '    </div>'
-            + '    <div class="helpRow">'
-            + '      <span class="helpGesture">The Somekh button</span>'
-            + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. They start from the verse you select in the numbers on the right. A long press advances the marks by itself, one every two seconds. A tap stops that. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
-            + '    </div>'
-            + '  </div>'
-            + '  <div class="overlayActions helpActions">'
-            + '    <button class="tBtn primary" onclick="closeSomekhInfo()">הבנתי / Got it</button>'
-            + '  </div>'
-            + '</div>';
         document.body.appendChild(ov);
     }
+    ov.innerHTML = somekhInfoOverlayHtml();
     ov.style.display = 'flex';
 }
 
