@@ -1407,6 +1407,17 @@ console.log('\n[taam roll] extraction and sung-together pairs');
     assert(jumped && ctx.COLUMN_IDX === 16 && landed &&
         landed.chapter === 18 && landed.verse === 23,
         'tapping that bottom verse stays on the page and shows the next page taam');
+
+    ctx.renderColumn(0);
+    ctx.TAAM_ROLL_IDX = ctx.TAAM_ROLL_ITEMS.length - 1;
+    ctx.stopTaamRollAuto(true);
+    assert(!ctx.isTaamRollAutoOn() && ctx.TAAM_ROLL_AUTO_PENDING_PAGE,
+        'finishing a page leaves auto-advance waiting for the next page');
+    ctx.renderColumn(1);
+    assert(ctx.TAAM_ROLL_IDX === 0 && ctx.isTaamRollAutoOn(),
+        'opening the next page after auto ends resumes from the first taam');
+    ctx.stopTaamRollAuto();
+
     ctx.setTaamRollOn(false);
     ctx.renderColumn(0);
     assert(document.getElementsByClassName('sTaamRoll').length === 0,

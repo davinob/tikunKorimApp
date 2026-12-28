@@ -1230,12 +1230,15 @@ function jumpTaamRollToVerse(chapter, verse) {
 function syncTaamRoll(preserveIdx) {
     if (!isTaamRollOn() || !COLUMNS) {
         ensureTaamRoll();
+        TAAM_ROLL_AUTO_PENDING_PAGE = false;
+        syncTaamRollHelpButton();
         return;
     }
     ensureTaamRoll();
     var col = COLUMNS[COLUMN_IDX];
     var rebuilt = collectColumnTaamRoll(col);
-    var sameCol = TAAM_ROLL_COL === COLUMN_IDX;
+    var prevRollCol = TAAM_ROLL_COL;
+    var sameCol = prevRollCol === COLUMN_IDX;
     // A verse tap can borrow the next page's signs without leaving this
     // page. A later font refit must keep those borrowed signs.
     var borrowed = preserveIdx && sameCol &&
@@ -1249,6 +1252,7 @@ function syncTaamRoll(preserveIdx) {
     renderTaamRollFace();
     wireTaamRollGestures();
     placeTaamRoll();
+    maybeResumeTaamRollAutoAfterPage(prevRollCol);
 }
 
 function wireTaamRollGestures() {
@@ -1370,6 +1374,9 @@ function wireTaamRollGestures() {
 }
 
 var TAAM_ROLL_AUTO = null;
+// Set when auto-advance stops on the last ta'am of a page so it can
+// pick up again from the top of the next page the reader opens.
+var TAAM_ROLL_AUTO_PENDING_PAGE = false;
 
 function isTaamRollAutoOn() {
     return !!TAAM_ROLL_AUTO;
@@ -1379,28 +1386,42 @@ function syncTaamRollHelpButton() {
     var btn = document.getElementById('btnTaamHelp');
     if (!btn || !btn.classList) return;
     btn.classList.toggle('active', isTaamRollOn());
-    btn.classList.toggle('playing', isTaamRollAutoOn());
+    btn.classList.toggle('playing',
+        isTaamRollAutoOn() || TAAM_ROLL_AUTO_PENDING_PAGE);
 }
 
-function stopTaamRollAuto() {
+function stopTaamRollAuto(pendingNextPage) {
     if (TAAM_ROLL_AUTO) {
         clearInterval(TAAM_ROLL_AUTO);
         TAAM_ROLL_AUTO = null;
     }
+    TAAM_ROLL_AUTO_PENDING_PAGE = !!pendingNextPage;
     syncTaamRollHelpButton();
 }
 
 function startTaamRollAuto() {
     if (!isTaamRollOn() || isTaamRollAutoOn()) return;
+    TAAM_ROLL_AUTO_PENDING_PAGE = false;
     TAAM_ROLL_AUTO = setInterval(function () {
         if (!isTaamRollOn() || !TAAM_ROLL_ITEMS.length ||
             TAAM_ROLL_IDX >= TAAM_ROLL_ITEMS.length - 1) {
-            stopTaamRollAuto();
+            stopTaamRollAuto(true);
             return;
         }
         stepTaamRoll(1);
     }, 2000);
     syncTaamRollHelpButton();
+}
+
+function maybeResumeTaamRollAutoAfterPage(prevRollCol) {
+    if (!TAAM_ROLL_AUTO_PENDING_PAGE || !isTaamRollOn() || !COLUMNS) return;
+    if (typeof prevRollCol !== 'number' || COLUMN_IDX <= prevRollCol) return;
+    if (!TAAM_ROLL_ITEMS.length) {
+        TAAM_ROLL_AUTO_PENDING_PAGE = false;
+        syncTaamRollHelpButton();
+        return;
+    }
+    startTaamRollAuto();
 }
 
 function toggleTaamRollHelp() {
@@ -3937,7 +3958,7 @@ function somekhInfoOverlayHtml() {
         + '    </div>'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">כפתור הסומך</span>'
-        + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. הם מתחילים מהפסוק שנבחר במספרים שמימין. לחיצה ארוכה מקדמת את הטעמים לבד, כל טעם 2 שניות. לחיצה עוצרת. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
+            + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. הם מתחילים מהפסוק שנבחר במספרים שמימין. לחיצה ארוכה מקדמת את הטעמים לבד, כל טעם 2 שניות. לחיצה עוצרת. בסוף העמוד, מעבר לעמוד הבא ממשיך אוטומטית מהטעם הראשון. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
         + '    </div>'
         + '  </div>'
         + '  <div class="helpBlock helpBlockEn">'
@@ -3955,7 +3976,7 @@ function somekhInfoOverlayHtml() {
         + '    </div>'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">The Somekh button</span>'
-        + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. They start from the verse you select in the numbers on the right. A long press advances the marks by itself, one every 2 seconds. A tap stops that. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
+            + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. They start from the verse you select in the numbers on the right. A long press advances the marks by itself, one every 2 seconds. A tap stops that. At the end of a page, turning to the next page continues automatically from the first mark. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
         + '    </div>'
         + '  </div>'
         + '  <div class="overlayActions helpActions">'
