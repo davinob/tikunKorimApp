@@ -402,17 +402,18 @@ assert(w.getAttribute('data-ov-nikud') == null &&
        w.getAttribute('data-ov-taam') == null,
   'overrides cleared once both marks match the inherited mode');
 
-console.log('\n[8] Tap on verse number cycles full -> stam for the whole verse');
-let nextV = ctx.cycleVerseModeByKey(wVerseKey);
-assert(nextV === 'stam', `verse cycle returned "${nextV}", want "stam"`);
+console.log('\n[8] Tap on verse number turns taam off for the whole verse');
+let nextV = ctx.toggleVerseTaam(wVerseKey);
+assert(nextV === 'nikud', `verse tap returned "${nextV}", want "nikud"`);
 assert(ctx.VERSE_OV[wVerseKey] &&
-       ctx.VERSE_OV[wVerseKey].nikud === 'off' &&
        ctx.VERSE_OV[wVerseKey].taam === 'off',
-  `VERSE_OV["${wVerseKey}"] = {nikud:off, taam:off}`);
-assert(w2.textContent === w2.getAttribute('data-s'),
-  `sibling word inherits verse-level stam ("${w2.textContent}")`);
-assert(w.textContent === w.getAttribute('data-s'),
-  `first word also inherits verse-level stam ("${w.textContent}")`);
+  `VERSE_OV["${wVerseKey}"] turns taam off`);
+assert(w2.textContent === w2.getAttribute('data-n'),
+  `sibling word inherits verse-level nikud ("${w2.textContent}")`);
+assert(w.textContent === w.getAttribute('data-n'),
+  `first word also inherits verse-level nikud ("${w.textContent}")`);
+nextV = ctx.toggleVerseNikud(wVerseKey);
+assert(nextV === 'stam', `verse double tap returned "${nextV}", want "stam"`);
 
 console.log('\n[9] Per-word override beats verse: tap word w toggles its taam');
 nextMode = ctx.cycleWordMode(w);

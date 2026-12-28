@@ -591,41 +591,39 @@ function clearWordOverride(wordEl) {
     repackPreservingPosition();
 }
 
-// Cycle the visible mode of a whole verse (addressed by chapter:verse)
-// through stam -> taam -> taam+nikud -> stam. Per-word overrides on the
-// same verse take precedence and remain untouched.
-function cycleVerseModeByKey(verseKey) {
-    if (!verseKey) return null;
+// A single tap on a verse number toggles ta'amim for the whole verse.
+// A double tap toggles nikud. Per-word overrides on the same verse
+// still take precedence.
+function verseAxes(verseKey) {
     var g = getGlobals();
     var rec = VERSE_OV[verseKey] || {};
-    var nikudOn = rec.nikud ? (rec.nikud === 'on') : g.nikud;
-    var taamOn  = rec.taam  ? (rec.taam  === 'on') : g.taam;
-    var current = modeFromAxes(nikudOn, taamOn);
-    var idx = WORD_CYCLE.indexOf(current);
-    if (idx === -1) {
-        idx = (current === 'nikud') ? WORD_CYCLE.indexOf('full')
-                                    : WORD_CYCLE.indexOf('stam');
-    }
-    var next = WORD_CYCLE[(idx + 1) % WORD_CYCLE.length];
-    var wantNikud = (next === 'full');
-    var wantTaam  = (next === 'taam' || next === 'full');
+    return {
+        nikud: rec.nikud ? (rec.nikud === 'on') : g.nikud,
+        taam: rec.taam ? (rec.taam === 'on') : g.taam
+    };
+}
 
-    if (wantNikud === g.nikud) delete rec.nikud;
-    else rec.nikud = wantNikud ? 'on' : 'off';
-    if (wantTaam === g.taam) delete rec.taam;
-    else rec.taam = wantTaam ? 'on' : 'off';
-
-    if (Object.keys(rec).length === 0) delete VERSE_OV[verseKey];
-    else VERSE_OV[verseKey] = rec;
-
-    // Re-pack the column. Verse-level cycling toggles ta'amim/nikud
-    // for every word in the verse at once, which shifts widths across
-    // a whole pasuk -- the lines those words live on need new packing
-    // and the global busiest-line font size may move. The renderer
-    // re-reads VERSE_OV during makeWordEl/applyDisplayToWord so the
-    // override persists across the rebuild.
+function setVerseAxes(verseKey, nikudOn, taamOn) {
+    var g = getGlobals();
+    var rec = {};
+    if (nikudOn !== g.nikud) rec.nikud = nikudOn ? 'on' : 'off';
+    if (taamOn !== g.taam) rec.taam = taamOn ? 'on' : 'off';
+    if (rec.nikud || rec.taam) VERSE_OV[verseKey] = rec;
+    else delete VERSE_OV[verseKey];
     repackPreservingPosition();
-    return next;
+    return modeFromAxes(nikudOn, taamOn);
+}
+
+function toggleVerseTaam(verseKey) {
+    if (!verseKey) return null;
+    var axes = verseAxes(verseKey);
+    return setVerseAxes(verseKey, axes.nikud, !axes.taam);
+}
+
+function toggleVerseNikud(verseKey) {
+    if (!verseKey) return null;
+    var axes = verseAxes(verseKey);
+    return setVerseAxes(verseKey, !axes.nikud, axes.taam);
 }
 
 
@@ -1371,20 +1369,97 @@ function wireTaamRollGestures() {
     }
 }
 
+var TAAM_ROLL_AUTO = null;
+
+function isTaamRollAutoOn() {
+    return !!TAAM_ROLL_AUTO;
+}
+
 function syncTaamRollHelpButton() {
     var btn = document.getElementById('btnTaamHelp');
     if (!btn || !btn.classList) return;
     btn.classList.toggle('active', isTaamRollOn());
+    btn.classList.toggle('playing', isTaamRollAutoOn());
+}
+
+function stopTaamRollAuto() {
+    if (TAAM_ROLL_AUTO) {
+        clearInterval(TAAM_ROLL_AUTO);
+        TAAM_ROLL_AUTO = null;
+    }
+    syncTaamRollHelpButton();
+}
+
+function startTaamRollAuto() {
+    if (!isTaamRollOn() || isTaamRollAutoOn()) return;
+    TAAM_ROLL_AUTO = setInterval(function () {
+        if (!isTaamRollOn() || !TAAM_ROLL_ITEMS.length ||
+            TAAM_ROLL_IDX >= TAAM_ROLL_ITEMS.length - 1) {
+            stopTaamRollAuto();
+            return;
+        }
+        stepTaamRoll(1);
+    }, 3000);
+    syncTaamRollHelpButton();
 }
 
 function toggleTaamRollHelp() {
+    if (isTaamRollAutoOn()) {
+        stopTaamRollAuto();
+        return;
+    }
     var next = !isTaamRollOn();
+    if (!next) stopTaamRollAuto();
     setTaamRollOn(next);
     GLOBAL_FONT_SIZE = 0;
     GLOBAL_FONT_AVAIL_WIDTH = 0;
     TAAM_ROLL_COL = -1;
     syncTaamRollHelpButton();
     if (typeof COLUMN_IDX === 'number' && COLUMNS) renderColumn(COLUMN_IDX);
+}
+
+function wireTaamRollHelpButton() {
+    var btn = document.getElementById('btnTaamHelp');
+    if (!btn || btn.__taamHelpWired) return;
+    btn.__taamHelpWired = true;
+    var timer = null;
+    var longFired = false;
+    var LONG_MS = 550;
+
+    function clearHold() {
+        if (timer) {
+            clearTimeout(timer);
+            timer = null;
+        }
+    }
+    btn.addEventListener('pointerdown', function (e) {
+        if (e.button != null && e.button !== 0) return;
+        longFired = false;
+        clearHold();
+        timer = setTimeout(function () {
+            timer = null;
+            longFired = true;
+            startTaamRollAuto();
+        }, LONG_MS);
+    });
+    function endHold(e) {
+        var wasLong = longFired;
+        clearHold();
+        if (wasLong) {
+            longFired = false;
+            if (e && e.preventDefault) e.preventDefault();
+            return;
+        }
+        toggleTaamRollHelp();
+    }
+    btn.addEventListener('pointerup', endHold);
+    btn.addEventListener('pointercancel', function () {
+        clearHold();
+        longFired = false;
+    });
+    btn.addEventListener('contextmenu', function (e) {
+        if (e.preventDefault) e.preventDefault();
+    });
 }
 
 function gestureStartedOnTaamRoll(target) {
@@ -3357,7 +3432,7 @@ function wireTapEvents() {
                     dbg('TAP verse ' + ch + ':' + v + ' -> taam roll');
                     return;
                 }
-                var nextV = cycleVerseModeByKey(ch + ':' + v);
+                var nextV = toggleVerseTaam(ch + ':' + v);
                 dbg('TAP verse ' + ch + ':' + v + ' -> ' + nextV);
             }
         }
@@ -3403,6 +3478,47 @@ function wireTapEvents() {
         var next = cycleWordMode(wordEl);
         dbg('TAP word ' + wordEl.getAttribute('data-f') + ' -> ' + next);
     }
+    var pendingVerseKey = null;
+    var pendingVerseTimer = null;
+    var lastVerseTapAt = 0;
+
+    function clearPendingVerseTap() {
+        if (pendingVerseTimer) {
+            clearTimeout(pendingVerseTimer);
+            pendingVerseTimer = null;
+        }
+        pendingVerseKey = null;
+    }
+    function applyPendingVerseTap() {
+        var key = pendingVerseKey;
+        clearPendingVerseTap();
+        if (!key || isTaamRollOn()) return;
+        var next = toggleVerseTaam(key);
+        dbg('TAP verse ' + key + ' -> ' + next);
+    }
+    function onVerseTap(verseEl) {
+        var ch = verseEl.getAttribute('data-chapter') || '';
+        var v = verseEl.getAttribute('data-verse');
+        if (!v) return;
+        if (isTaamRollOn()) {
+            jumpTaamRollToVerse(ch, v);
+            dbg('TAP verse ' + ch + ':' + v + ' -> taam roll');
+            return;
+        }
+        var key = ch + ':' + v;
+        var now = Date.now();
+        if (pendingVerseKey === key && now - lastVerseTapAt <= WORD_DOUBLE_TAP_MS) {
+            clearPendingVerseTap();
+            var nextN = toggleVerseNikud(key);
+            dbg('DOUBLE TAP verse ' + key + ' -> ' + nextN);
+            return;
+        }
+        if (pendingVerseKey != null) applyPendingVerseTap();
+        pendingVerseKey = key;
+        lastVerseTapAt = now;
+        pendingVerseTimer = setTimeout(applyPendingVerseTap, WORD_DOUBLE_TAP_MS);
+    }
+
     function onWordTap(wordEl) {
         var tok = wordEl.getAttribute('data-tok-idx');
         var now = Date.now();
@@ -3429,6 +3545,10 @@ function wireTapEvents() {
         if (!target) return;
         if (target.kind === 'word') {
             onWordTap(target.el);
+            return;
+        }
+        if (target.kind === 'verseNum' && !isTaamRollOn()) {
+            onVerseTap(target.el);
             return;
         }
         fireTap(target);
@@ -3610,6 +3730,7 @@ function initReadPage() {
     syncToggleBar();
     applyTaamRollBodyClass();
     syncTaamRollHelpButton();
+    wireTaamRollHelpButton();
     // First-launch intro popup. The Flutter app boots straight into the
     // reader (via indexIntro.html → ?parasha=…), so the home screen
     // isn't necessarily the first thing the user sees — we have to
@@ -3745,11 +3866,11 @@ function _ensureHelpOverlay() {
         // (i.e. ← / U+2190) to feel like forward motion. The original
         // `→` looked like it pointed back at what the reader already
         // read.
-        + '      <span class="helpDesc">מחליפה את התצוגה: ללא סימנים ← טעמים בלבד ← טעמים וניקוד ← וחוזר חלילה.</span>'
+        + '      <span class="helpDesc">לחיצה מציגה או מסירה את הטעמים. לחיצה כפולה מציגה או מסירה את הניקוד.</span>'
         + '    </div>'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">הקשה על מספר פסוק (בשוליים הימניים)</span>'
-        + '      <span class="helpDesc">מחליפה את התצוגה לכל הפסוק באותו מחזור.</span>'
+        + '      <span class="helpDesc">כשסומך כבוי, לחיצה מציגה או מסירה את הטעמים בכל הפסוק, ולחיצה כפולה עושה זאת לניקוד.</span>'
         + '    </div>'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">כפתורי "טעמים" / "נקודות" שבראש דף הקריאה</span>'
@@ -3767,11 +3888,11 @@ function _ensureHelpOverlay() {
         + '  <div class="helpBlock helpBlockEn">'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">Tap a word</span>'
-        + '      <span class="helpDesc">Cycles the display: plain → cantillation only → cantillation + vowels → back to plain.</span>'
+        + '      <span class="helpDesc">A tap shows or hides the cantillation. A double tap shows or hides the vowels.</span>'
         + '    </div>'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">Tap a verse number (right margin)</span>'
-        + '      <span class="helpDesc">Cycles the entire verse the same way.</span>'
+        + '      <span class="helpDesc">While the Somekh square is off, a tap shows or hides cantillation for the whole verse, and a double tap does the same for the vowels.</span>'
         + '    </div>'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">"Taamim" / "Nikud" buttons at the top of the reader</span>'
@@ -3792,6 +3913,71 @@ function _ensureHelpOverlay() {
         + '</div>';
     document.body.appendChild(ov);
     return ov;
+}
+
+function showSomekhInfo() {
+    var ov = document.getElementById('somekhInfoOverlay');
+    if (!ov) {
+        ov = document.createElement('div');
+        ov.setAttribute('id', 'somekhInfoOverlay');
+        ov.className = 'overlay';
+        ov.addEventListener('click', function (e) {
+            if (e.target === ov) closeSomekhInfo();
+        });
+        ov.innerHTML = ''
+            + '<div class="overlayCard helpCard">'
+            + '  <div class="overlayTitle">'
+            + '    איך קוראים ומסמכים'
+            + '    <span class="helpTitleEn">Reading and the Somekh</span>'
+            + '  </div>'
+            + '  <div class="helpBlock helpBlockHe">'
+            + '    <div class="helpRow">'
+            + '      <span class="helpGesture">לחיצה על מילה</span>'
+            + '      <span class="helpDesc">מציגה את הטעמים, או מסירה אותם אם הם כבר מוצגים.</span>'
+            + '    </div>'
+            + '    <div class="helpRow">'
+            + '      <span class="helpGesture">לחיצה כפולה על מילה</span>'
+            + '      <span class="helpDesc">מציגה את הניקוד, או מסירה אותו אם הוא כבר מוצג.</span>'
+            + '    </div>'
+            + '    <div class="helpRow">'
+            + '      <span class="helpGesture">לחיצה על מספר פסוק</span>'
+            + '      <span class="helpDesc">כשסומך כבוי, אותה לחיצה ולחיצה כפולה חלות על כל המילים בפסוק.</span>'
+            + '    </div>'
+            + '    <div class="helpRow">'
+            + '      <span class="helpGesture">כפתור הסומך</span>'
+            + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. הם מתחילים מהפסוק שנבחר במספרים שמימין. לחיצה ארוכה מקדמת את הטעמים לבד, כל טעם שלוש שניות. לחיצה עוצרת. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
+            + '    </div>'
+            + '  </div>'
+            + '  <div class="helpBlock helpBlockEn">'
+            + '    <div class="helpRow">'
+            + '      <span class="helpGesture">Tap a word</span>'
+            + '      <span class="helpDesc">Shows its cantillation, or hides it if it is already shown.</span>'
+            + '    </div>'
+            + '    <div class="helpRow">'
+            + '      <span class="helpGesture">Double-tap a word</span>'
+            + '      <span class="helpDesc">Shows its vowels, or hides them if they are already shown.</span>'
+            + '    </div>'
+            + '    <div class="helpRow">'
+            + '      <span class="helpGesture">Tap a verse number</span>'
+            + '      <span class="helpDesc">While the Somekh square is off, the same tap and double tap apply to every word in that verse.</span>'
+            + '    </div>'
+            + '    <div class="helpRow">'
+            + '      <span class="helpGesture">The Somekh button</span>'
+            + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. They start from the verse you select in the numbers on the right. A long press advances the marks by itself, one every three seconds. A tap stops that. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
+            + '    </div>'
+            + '  </div>'
+            + '  <div class="overlayActions helpActions">'
+            + '    <button class="tBtn primary" onclick="closeSomekhInfo()">הבנתי / Got it</button>'
+            + '  </div>'
+            + '</div>';
+        document.body.appendChild(ov);
+    }
+    ov.style.display = 'flex';
+}
+
+function closeSomekhInfo() {
+    var ov = document.getElementById('somekhInfoOverlay');
+    if (ov) ov.style.display = 'none';
 }
 
 function showHelpPopup() {

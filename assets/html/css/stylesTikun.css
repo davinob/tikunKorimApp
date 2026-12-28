@@ -283,12 +283,29 @@ body {
 }
 .readTopBar .iconBtn:hover { background: rgba(255,255,255,0.28); }
 .readTopBar .iconBtn:active { background: rgba(255,255,255,0.32); }
-.readTopBar #btnTaamHelp {
+.readTopBar .helpBtnGroup {
     margin-inline: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
 }
-.readTopBar #btnTaamHelp.active {
+.readTopBar #btnTaamHelp.active,
+.readTopBar #btnTaamHelp.playing {
     background: #fff;
     color: var(--colorPrimary);
+}
+.readTopBar #btnTaamHelp.playing {
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55);
+}
+.readTopBar .infoBtn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 1;
 }
 
 /* Always-visible toggle pills in the top bar. */
