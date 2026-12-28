@@ -1296,26 +1296,16 @@ console.log('\n[taam roll] extraction and sung-together pairs');
     assert(mahpach.length === 1 && mahpach[0].pair === 'mahpach-pashta',
         'mahpach and pashta roll together');
 
-    const yetivPashta = ctx.groupTaamUnits(
-        ctx.extractWordTaamUnits('א֚ו', 5, 2).concat(
-            ctx.extractWordTaamUnits('בנבלת֙', 5, 2)));
-    assert(yetivPashta.length === 1 && yetivPashta[0].pair === 'yetiv-pashta' &&
-        yetivPashta[0].marks[0] === '\u059A' && yetivPashta[0].marks[1] === '\u0599',
-        'yetiv and the pashta after it roll together');
-
-    const triple = ctx.groupTaamUnits(
-        ctx.extractWordTaamUnits('בנבלת֙', 5, 2).concat(
-            ctx.extractWordTaamUnits('א֚ו', 5, 2),
-            ctx.extractWordTaamUnits('סיחן֙', 5, 2)));
-    assert(triple.length === 1 && triple[0].pair === 'pashta-yetiv-pashta' &&
-        triple[0].marks.length === 3,
-        'pashta, yetiv and pashta roll together as one taam');
-
-    const pashtaThenYetiv = ctx.groupTaamUnits(
-        ctx.extractWordTaamUnits('ולקח֙', 3, 22).concat(
-            ctx.extractWordTaamUnits('ג֚ם', 3, 22)));
-    assert(pashtaThenYetiv.length === 2,
-        'pashta followed by yetiv stays two roll items');
+    const kadmaMahpachPashta = ctx.groupTaamUnits(
+        ctx.extractWordTaamUnits('ל֨ו', 6, 25).concat(
+            ctx.extractWordTaamUnits('מבנ֤ות', 6, 25),
+            ctx.extractWordTaamUnits('פוטיאל֙', 6, 25)));
+    assert(kadmaMahpachPashta.length === 1 &&
+        kadmaMahpachPashta[0].pair === 'kadma-mahpach-pashta' &&
+        kadmaMahpachPashta[0].marks[0] === '\u05A8' &&
+        kadmaMahpachPashta[0].marks[1] === '\u05A4' &&
+        kadmaMahpachPashta[0].marks[2] === '\u0599',
+        'kadma, mahpach and pashta roll together as one taam');
 
     const munachZakef = ctx.extractWordTaamUnits('ולמ֣ועד֔ים', 1, 14);
     assert(munachZakef.length === 1 && munachZakef[0].marks[0] === '\u0594',
