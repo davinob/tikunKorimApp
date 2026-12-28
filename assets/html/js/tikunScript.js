@@ -1154,6 +1154,28 @@ function stepTaamRoll(delta) {
     if (next === TAAM_ROLL_IDX) return;
     TAAM_ROLL_IDX = next;
     renderTaamRollFace();
+    if (isTaamRollAutoOn()) scheduleTaamRollAutoStep();
+}
+
+// Strong verse-dividers (sof pasuk, etnachta, zakef, segol) and the
+// short duke motifs (pashta, yetiv, tevir, revia) are chanted briefly.
+// The count-level marks and zarqa / shalshelet take a longer melody.
+// Grouped pairs stay on screen for the longer hold because two signs
+// are sung as one roll step.
+function taamRollMarkIsLong(mark) {
+    return mark === TAAM.GERESH ||
+        mark === TAAM.GERSHAYIM ||
+        mark === TAAM.TELISHA_GEDOLA ||
+        mark === TAAM.PAZER ||
+        mark === TAAM.KARNEI_FARAH ||
+        mark === TAAM.SHALSHELET ||
+        mark === TAAM.ZARQA;
+}
+
+function taamRollItemDurationMs(item) {
+    if (!item || !item.marks || !item.marks.length) return 1000;
+    if (item.marks.length > 1) return 2000;
+    return taamRollMarkIsLong(item.marks[0]) ? 2000 : 1000;
 }
 
 function rollItemMatchesVerse(item, chapter, verse) {
@@ -1224,6 +1246,7 @@ function jumpTaamRollToVerse(chapter, verse) {
     TAAM_ROLL_COL = COLUMN_IDX;
     TAAM_ROLL_IDX = idx;
     renderTaamRollFace();
+    if (isTaamRollAutoOn()) scheduleTaamRollAutoStep();
     return true;
 }
 
@@ -1253,6 +1276,7 @@ function syncTaamRoll(preserveIdx) {
     wireTaamRollGestures();
     placeTaamRoll();
     maybeResumeTaamRollAutoAfterPage(prevRollCol);
+    if (isTaamRollAutoOn() && !sameCol) scheduleTaamRollAutoStep();
 }
 
 function wireTaamRollGestures() {
@@ -1374,12 +1398,13 @@ function wireTaamRollGestures() {
 }
 
 var TAAM_ROLL_AUTO = null;
+var TAAM_ROLL_AUTO_ON = false;
 // Set when auto-advance stops on the last ta'am of a page so it can
 // pick up again from the top of the next page the reader opens.
 var TAAM_ROLL_AUTO_PENDING_PAGE = false;
 
 function isTaamRollAutoOn() {
-    return !!TAAM_ROLL_AUTO;
+    return TAAM_ROLL_AUTO_ON;
 }
 
 function syncTaamRollHelpButton() {
@@ -1391,25 +1416,43 @@ function syncTaamRollHelpButton() {
 }
 
 function stopTaamRollAuto(pendingNextPage) {
+    TAAM_ROLL_AUTO_ON = false;
     if (TAAM_ROLL_AUTO) {
-        clearInterval(TAAM_ROLL_AUTO);
+        clearTimeout(TAAM_ROLL_AUTO);
         TAAM_ROLL_AUTO = null;
     }
     TAAM_ROLL_AUTO_PENDING_PAGE = !!pendingNextPage;
     syncTaamRollHelpButton();
 }
 
-function startTaamRollAuto() {
-    if (!isTaamRollOn() || isTaamRollAutoOn()) return;
-    TAAM_ROLL_AUTO_PENDING_PAGE = false;
-    TAAM_ROLL_AUTO = setInterval(function () {
+function scheduleTaamRollAutoStep() {
+    if (TAAM_ROLL_AUTO) {
+        clearTimeout(TAAM_ROLL_AUTO);
+        TAAM_ROLL_AUTO = null;
+    }
+    if (!TAAM_ROLL_AUTO_ON || !isTaamRollOn() || !TAAM_ROLL_ITEMS.length) {
+        if (TAAM_ROLL_AUTO_ON) stopTaamRollAuto();
+        return;
+    }
+    var item = TAAM_ROLL_ITEMS[TAAM_ROLL_IDX];
+    var ms = taamRollItemDurationMs(item);
+    TAAM_ROLL_AUTO = setTimeout(function () {
+        TAAM_ROLL_AUTO = null;
+        if (!TAAM_ROLL_AUTO_ON) return;
         if (!isTaamRollOn() || !TAAM_ROLL_ITEMS.length ||
             TAAM_ROLL_IDX >= TAAM_ROLL_ITEMS.length - 1) {
             stopTaamRollAuto(true);
             return;
         }
         stepTaamRoll(1);
-    }, 2000);
+    }, ms);
+}
+
+function startTaamRollAuto() {
+    if (!isTaamRollOn() || isTaamRollAutoOn()) return;
+    TAAM_ROLL_AUTO_PENDING_PAGE = false;
+    TAAM_ROLL_AUTO_ON = true;
+    scheduleTaamRollAutoStep();
     syncTaamRollHelpButton();
 }
 
@@ -3958,7 +4001,7 @@ function somekhInfoOverlayHtml() {
         + '    </div>'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">כפתור הסומך</span>'
-            + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. הם מתחילים מהפסוק שנבחר במספרים שמימין. לחיצה ארוכה מקדמת את הטעמים לבד, כל טעם 2 שניות. לחיצה עוצרת. בסוף העמוד, מעבר לעמוד הבא ממשיך אוטומטית מהטעם הראשון. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
+            + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. הם מתחילים מהפסוק שנבחר במספרים שמימין. לחיצה ארוכה מקדמת את הטעמים לבד: טעם קצר כמו זקף קטן או סוף פסוק נשאר שנייה אחת, וטעם ארוך כמו אזלא גרש נשאר 2 שניות. לחיצה עוצרת. בסוף העמוד, מעבר לעמוד הבא ממשיך אוטומטית מהטעם הראשון. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
         + '    </div>'
         + '  </div>'
         + '  <div class="helpBlock helpBlockEn">'
@@ -3976,7 +4019,7 @@ function somekhInfoOverlayHtml() {
         + '    </div>'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">The Somekh button</span>'
-            + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. They start from the verse you select in the numbers on the right. A long press advances the marks by itself, one every 2 seconds. A tap stops that. At the end of a page, turning to the next page continues automatically from the first mark. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
+            + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. They start from the verse you select in the numbers on the right. A long press advances the marks by itself: a short chant such as zakef katon or sof pasuk stays for 1 second, and a longer chant such as azla geresh stays for 2 seconds. A tap stops that. At the end of a page, turning to the next page continues automatically from the first mark. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
         + '    </div>'
         + '  </div>'
         + '  <div class="overlayActions helpActions">'

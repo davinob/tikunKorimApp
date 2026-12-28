@@ -1418,6 +1418,25 @@ console.log('\n[taam roll] extraction and sung-together pairs');
         'opening the next page after auto ends resumes from the first taam');
     ctx.stopTaamRollAuto();
 
+    assert(ctx.taamRollItemDurationMs({ marks: ['\u0594'] }) === 1000,
+        'zakef katon stays on the square for one second');
+    assert(ctx.taamRollItemDurationMs({ marks: ['\u05C3'] }) === 1000,
+        'sof pasuk stays on the square for one second');
+    assert(ctx.taamRollItemDurationMs({ marks: ['\u0591'] }) === 1000,
+        'etnachta stays on the square for one second');
+    assert(ctx.taamRollItemDurationMs({ marks: ['\u0599'] }) === 1000,
+        'pashta stays on the square for one second');
+    assert(ctx.taamRollItemDurationMs({ marks: ['\u059C'] }) === 2000,
+        'geresh stays on the square for two seconds');
+    assert(ctx.taamRollItemDurationMs({ marks: ['\u05A1'] }) === 2000,
+        'pazer stays on the square for two seconds');
+    assert(ctx.taamRollItemDurationMs({
+        marks: ['\u05A8', '\u059C'], pair: 'kadma-azla'
+    }) === 2000, 'kadma ve-azla stays on the square for two seconds');
+    assert(ctx.taamRollItemDurationMs({
+        marks: ['\u05A4', '\u0599'], pair: 'mahpach-pashta'
+    }) === 2000, 'a grouped pair stays on the square for two seconds');
+
     ctx.setTaamRollOn(false);
     ctx.renderColumn(0);
     assert(document.getElementsByClassName('sTaamRoll').length === 0,
