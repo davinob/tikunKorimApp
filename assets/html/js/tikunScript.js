@@ -1490,7 +1490,10 @@ function renderColumn(idx, scrollToTokenIdx) {
     setTimeout(refit, 250);
 
     refreshAllWords();
-    syncTaamRoll(false);
+    // Same-column re-renders, such as the ta'amim and nekudot buttons,
+    // keep the roll on the verse the reader was practicing. A new
+    // column still starts the roll at its first sign.
+    syncTaamRoll(true);
     updateBreadcrumb();
     updateColInfo();
     updateNavButtons();
