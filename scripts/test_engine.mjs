@@ -1362,9 +1362,9 @@ console.log('\n[taam roll] extraction and sung-together pairs');
         'column 16 ends on a verse whose roll taamim are not on that page');
     const jumped = ctx.jumpTaamRollToVerse(18, 23);
     const landed = ctx.TAAM_ROLL_ITEMS[ctx.TAAM_ROLL_IDX];
-    assert(jumped && ctx.COLUMN_IDX === 17 && landed &&
+    assert(jumped && ctx.COLUMN_IDX === 16 && landed &&
         landed.chapter === 18 && landed.verse === 23,
-        'tapping that bottom verse shows its first roll taam from the next page');
+        'tapping that bottom verse stays on the page and shows the next page taam');
     ctx.setTaamRollOn(false);
     ctx.renderColumn(0);
     assert(column.getElementsByClassName('sTaamRoll').length === 0,

@@ -1109,7 +1109,6 @@ function rollItemIsAfterVerse(item, chapter, verse) {
 }
 
 function columnTaamRollItems(colIdx) {
-    if (colIdx === COLUMN_IDX && TAAM_ROLL_COL === COLUMN_IDX) return TAAM_ROLL_ITEMS;
     if (!COLUMNS || !COLUMNS[colIdx]) return [];
     return collectColumnTaamRoll(COLUMNS[colIdx]);
 }
@@ -1141,10 +1140,25 @@ function findTaamRollTargetFromVerse(chapter, verse) {
 function jumpTaamRollToVerse(chapter, verse) {
     if (!isTaamRollOn()) return false;
     var target = findTaamRollTargetFromVerse(chapter, verse);
-    if (!target) return false;
-    if (target.col !== COLUMN_IDX) renderColumn(target.col);
-    if (!TAAM_ROLL_ITEMS.length || target.idx >= TAAM_ROLL_ITEMS.length) return false;
-    TAAM_ROLL_IDX = target.idx;
+    if (!target || !COLUMNS) return false;
+    // Stay on the page the reader is looking at. If the tapped verse's
+    // next roll ta'am is on a later page, show that sign here and keep
+    // the following signs available so the roll can continue.
+    var items = collectColumnTaamRoll(COLUMNS[COLUMN_IDX]);
+    var idx = target.idx;
+    if (target.col !== COLUMN_IDX) {
+        idx = items.length;
+        for (var c = COLUMN_IDX + 1; c <= target.col; c++) {
+            var more = collectColumnTaamRoll(COLUMNS[c]);
+            if (c === target.col) idx += target.idx;
+            else idx += more.length;
+            for (var i = 0; i < more.length; i++) items.push(more[i]);
+        }
+    }
+    if (!items.length || idx >= items.length) return false;
+    TAAM_ROLL_ITEMS = items;
+    TAAM_ROLL_COL = COLUMN_IDX;
+    TAAM_ROLL_IDX = idx;
     renderTaamRollFace();
     return true;
 }
@@ -1154,7 +1168,11 @@ function syncTaamRoll(preserveIdx) {
     var col = COLUMNS[COLUMN_IDX];
     var rebuilt = collectColumnTaamRoll(col);
     var sameCol = TAAM_ROLL_COL === COLUMN_IDX;
-    TAAM_ROLL_ITEMS = rebuilt;
+    // A verse tap can borrow the next page's signs without leaving this
+    // page. A later font refit must keep those borrowed signs.
+    var borrowed = preserveIdx && sameCol &&
+        TAAM_ROLL_ITEMS.length > rebuilt.length;
+    if (!borrowed) TAAM_ROLL_ITEMS = rebuilt;
     TAAM_ROLL_COL = COLUMN_IDX;
     if (!preserveIdx || !sameCol) TAAM_ROLL_IDX = 0;
     if (TAAM_ROLL_IDX >= TAAM_ROLL_ITEMS.length) {
@@ -3234,10 +3252,10 @@ function wireTapEvents() {
             var v  = target.el.getAttribute('data-verse');
             if (v) {
                 // With the hidden roll open, a verse-number tap chooses
-                // where the roll starts. If this page has no roll ta'am
-                // for that verse, the roll continues on the next page.
-                // The usual verse display cycle stays on the word taps
-                // and the top-bar toggles.
+                // where the roll starts. The page itself stays put. If
+                // this page has no roll ta'am for that verse, the roll
+                // shows the next page's ta'am. The usual verse display
+                // cycle stays on the word taps and the top-bar toggles.
                 if (isTaamRollOn()) {
                     jumpTaamRollToVerse(ch, v);
                     dbg('TAP verse ' + ch + ':' + v + ' -> taam roll');
