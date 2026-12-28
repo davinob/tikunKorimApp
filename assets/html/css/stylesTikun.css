@@ -499,7 +499,7 @@ body.taamRollOn .sTaamRoll {
     align-items: center;
     justify-content: center;
     font-family: var(--torahFontStack);
-    font-size: 11em;
+    font-size: 8.6em;
     line-height: 1;
     width: 0.34em;
     height: 0.36em;
@@ -507,24 +507,25 @@ body.taamRollOn .sTaamRoll {
     color: var(--colorScrollInk);
     /* Combining marks paint left of the narrow base. The shift is in
        pixels because this glyph's own font-size is very large. */
-    transform: translateX(12px);
+    transform: translateX(10px);
 }
 .sTaamRollSigns:has(.sTaamGlyph + .sTaamGlyph) .sTaamGlyph {
-    font-size: 6.2em;
+    font-size: 5em;
     width: 0.36em;
 }
 .sTaamGlyphBare {
-    font-size: 4em;
+    font-size: 3.2em;
     width: auto;
     height: auto;
 }
-.sTaamRollVerse {
-    margin-top: 0.15em;
-    font-family: var(--torahFontStack);
-    font-size: 0.62em;
-    font-weight: bold;
+/* Sof pasuk is two dots, like zakef katon. A gold ring sets it apart. */
+.sTaamSofPasuk {
     color: var(--colorVerseNum);
+    border: 2px solid var(--colorVerseNum);
+    border-radius: 50%;
+    padding: 0.12em 0.18em;
     line-height: 1;
+    box-sizing: content-box;
 }
 
 .sColLines {

@@ -1349,6 +1349,8 @@ console.log('\n[taam roll] extraction and sung-together pairs');
     const roll = rolls[0];
     assert(roll.getElementsByClassName('sTaamRollSigns').length === 1,
         'roll draws only the current taam');
+    assert(roll.getElementsByClassName('sTaamRollVerse').length === 0,
+        'roll does not repeat the verse number beside the taam');
     assert(roll.getElementsByClassName('sTaamRollPrev').length === 1 &&
         roll.getElementsByClassName('sTaamRollNext').length === 1,
         'empty strips above and below the current taam stay as tap targets');

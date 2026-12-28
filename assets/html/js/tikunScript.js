@@ -982,7 +982,12 @@ function collectColumnTaamRoll(col) {
 }
 
 function taamMarkHtml(mark) {
-    if (mark === TAAM.PASEQ || mark === TAAM.SOF_PASUK) {
+    if (mark === TAAM.SOF_PASUK) {
+        // Sof pasuk and zakef katon are both two dots. The ring marks
+        // sof pasuk so the two signs stay easy to tell apart.
+        return '<span class="sTaamGlyph sTaamGlyphBare sTaamSofPasuk">' + mark + '</span>';
+    }
+    if (mark === TAAM.PASEQ) {
         return '<span class="sTaamGlyph sTaamGlyphBare">' + mark + '</span>';
     }
     // Combining marks need a base character to shape correctly, but the
@@ -1051,18 +1056,14 @@ function renderTaamRollFace() {
     var roll = findTaamRoll();
     if (!roll) return;
     var item = TAAM_ROLL_ITEMS[TAAM_ROLL_IDX] || null;
-    var verseLabel = '';
-    if (item && item.verse) verseLabel = hebrewNumeral(item.verse);
-    // Only the current ta'am is drawn. The empty strips above and below
-    // it stay as tap targets: anywhere above steps back, anywhere below
-    // steps forward.
+    // Only the current ta'am is drawn. The verse number stays in the
+    // gutter on the right, where the current verse is highlighted.
+    // The empty strips above and below stay as tap targets: anywhere
+    // above steps back, anywhere below steps forward.
     roll.innerHTML =
         '<div class="sTaamRollSide sTaamRollPrev" data-roll-step="-1"></div>' +
         '<div class="sTaamRollWindow">' +
             '<div class="sTaamRollSigns">' + taamItemHtml(item) + '</div>' +
-            (verseLabel
-                ? '<div class="sTaamRollVerse">' + verseLabel + '</div>'
-                : '') +
         '</div>' +
         '<div class="sTaamRollSide sTaamRollNext" data-roll-step="1"></div>';
     highlightTaamRollVerse(item);
