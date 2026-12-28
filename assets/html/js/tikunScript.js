@@ -938,6 +938,9 @@ function pairKind(a, b) {
     if (a === TAAM.DARGA && b === TAAM.TEVIR) return 'darga-tevir';
     if (a === TAAM.ZARQA && b === TAAM.SEGOL) return 'zarqa-segol';
     if (a === TAAM.YERACH && b === TAAM.KARNEI_FARAH) return 'yerach-karnei';
+    // Yetiv replaces pashta, and in the rare place where yetiv is
+    // followed by pashta the two are chanted as one unit.
+    if (a === TAAM.YETIV && b === TAAM.PASHTA) return 'yetiv-pashta';
     return null;
 }
 
@@ -961,6 +964,20 @@ function groupTaamUnits(units) {
                 chapter: cur.chapter,
                 verse: cur.verse,
                 pair: 'kadma-mahpach-pashta'
+            });
+            i += 2;
+            continue;
+        }
+        // Pashta, yetiv and pashta sung together stay one roll item.
+        if (unitMark(cur) === TAAM.PASHTA &&
+            unitMark(next) === TAAM.YETIV &&
+            unitMark(third) === TAAM.PASHTA &&
+            sameTaamVerse(cur, next) && sameTaamVerse(next, third)) {
+            out.push({
+                marks: [TAAM.PASHTA, TAAM.YETIV, TAAM.PASHTA],
+                chapter: cur.chapter,
+                verse: cur.verse,
+                pair: 'pashta-yetiv-pashta'
             });
             i += 2;
             continue;
