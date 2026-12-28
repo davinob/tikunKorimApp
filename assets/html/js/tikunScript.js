@@ -993,11 +993,34 @@ function taamItemHtml(item) {
 
 function appendTaamRollSlot(grid) {
     if (!isTaamRollOn() || !grid) return null;
+    // The slot stays in the column and reserves the roll's width.
+    // The roll itself is taken out of the column flow and pinned to
+    // the vertical middle of the screen, so it stays beside the
+    // verse numbers without sitting at the top of the page.
+    var slot = document.createElement('div');
+    slot.className = 'sTaamRollSlot';
     var roll = document.createElement('div');
     roll.className = 'sTaamRoll';
     roll.setAttribute('aria-label', 'גלגלת טעמים');
-    grid.appendChild(roll);
+    slot.appendChild(roll);
+    grid.appendChild(slot);
     return roll;
+}
+
+function placeTaamRoll() {
+    var roll = findTaamRoll();
+    var col = document.getElementById('readColumn');
+    if (!roll || !col || !col.getElementsByClassName) return;
+    var slots = col.getElementsByClassName('sTaamRollSlot');
+    var slot = slots && slots.length ? slots[0] : null;
+    if (!slot || typeof slot.getBoundingClientRect !== 'function') return;
+    var rect = slot.getBoundingClientRect();
+    if (!rect || !rect.width) return;
+    roll.style.position = 'fixed';
+    roll.style.left = rect.left + 'px';
+    roll.style.width = rect.width + 'px';
+    roll.style.top = '50%';
+    roll.style.transform = 'translateY(-50%)';
 }
 
 function findTaamRoll() {
@@ -1077,6 +1100,7 @@ function syncTaamRoll(preserveIdx) {
     }
     renderTaamRollFace();
     wireTaamRollGestures();
+    placeTaamRoll();
 }
 
 function wireTaamRollGestures() {
