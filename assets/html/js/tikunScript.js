@@ -1173,9 +1173,9 @@ function taamRollMarkIsLong(mark) {
 }
 
 function taamRollItemDurationMs(item) {
-    if (!item || !item.marks || !item.marks.length) return 1000;
+    if (!item || !item.marks || !item.marks.length) return 1500;
     if (item.marks.length > 1) return 2000;
-    return taamRollMarkIsLong(item.marks[0]) ? 2000 : 1000;
+    return taamRollMarkIsLong(item.marks[0]) ? 2000 : 1500;
 }
 
 function rollItemMatchesVerse(item, chapter, verse) {
@@ -4001,7 +4001,7 @@ function somekhInfoOverlayHtml() {
         + '    </div>'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">כפתור הסומך</span>'
-            + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. הם מתחילים מהפסוק שנבחר במספרים שמימין. לחיצה ארוכה מקדמת את הטעמים לבד: טעם קצר כמו זקף קטן או סוף פסוק נשאר שנייה אחת, וטעם ארוך כמו אזלא גרש נשאר 2 שניות. לחיצה עוצרת. בסוף העמוד, מעבר לעמוד הבא ממשיך אוטומטית מהטעם הראשון. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
+            + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. הם מתחילים מהפסוק שנבחר במספרים שמימין. לחיצה ארוכה מקדמת את הטעמים לבד: טעם קצר כמו זקף קטן או סוף פסוק נשאר 1.5 שניות, וטעם ארוך כמו אזלא גרש נשאר 2 שניות. לחיצה עוצרת. בסוף העמוד, מעבר לעמוד הבא ממשיך אוטומטית מהטעם הראשון. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
         + '    </div>'
         + '  </div>'
         + '  <div class="helpBlock helpBlockEn">'
@@ -4019,7 +4019,7 @@ function somekhInfoOverlayHtml() {
         + '    </div>'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">The Somekh button</span>'
-            + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. They start from the verse you select in the numbers on the right. A long press advances the marks by itself: a short chant such as zakef katon or sof pasuk stays for 1 second, and a longer chant such as azla geresh stays for 2 seconds. A tap stops that. At the end of a page, turning to the next page continues automatically from the first mark. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
+            + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. They start from the verse you select in the numbers on the right. A long press advances the marks by itself: a short chant such as zakef katon or sof pasuk stays for 1.5 seconds, and a longer chant such as azla geresh stays for 2 seconds. A tap stops that. At the end of a page, turning to the next page continues automatically from the first mark. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
         + '    </div>'
         + '  </div>'
         + '  <div class="overlayActions helpActions">'
