@@ -1263,7 +1263,12 @@ function wireTaamRollGestures() {
     var origTop = 0;
     var dragging = false;
     var moved = false;
+    var lastTouchAt = 0;
     var DRAG_PX = 8;
+
+    function touchRecently() {
+        return Date.now() - lastTouchAt < 700;
+    }
 
     function eventPoint(e) {
         if (e.touches && e.touches.length) {
@@ -1314,28 +1319,43 @@ function wireTaamRollGestures() {
 
     roll.addEventListener('touchstart', function (e) {
         if (!e.touches || e.touches.length !== 1) return;
+        lastTouchAt = Date.now();
         onDown(e);
     }, { passive: true });
     roll.addEventListener('touchmove', function (e) {
         if (!dragging || !e.touches || e.touches.length !== 1) return;
+        lastTouchAt = Date.now();
         onMove(e);
     }, { passive: false });
-    roll.addEventListener('touchend', onUp, { passive: true });
+    roll.addEventListener('touchend', function (e) {
+        lastTouchAt = Date.now();
+        onUp(e);
+    }, { passive: true });
     roll.addEventListener('touchcancel', function () {
+        lastTouchAt = Date.now();
         dragging = false;
         moved = false;
     }, { passive: true });
 
     roll.addEventListener('mousedown', function (e) {
+        // A tap also sends mouse events after the touch. Those must
+        // not step the roll a second time.
+        if (touchRecently()) return;
         onDown(e);
         e.preventDefault();
     });
     if (typeof window !== 'undefined' && window.addEventListener) {
         window.addEventListener('mousemove', function (e) {
-            if (!dragging) return;
+            if (!dragging || touchRecently()) return;
             onMove(e);
         });
-        window.addEventListener('mouseup', onUp);
+        window.addEventListener('mouseup', function (e) {
+            if (touchRecently()) {
+                dragging = false;
+                return;
+            }
+            onUp(e);
+        });
     }
 
     roll.addEventListener('wheel', function (e) {
