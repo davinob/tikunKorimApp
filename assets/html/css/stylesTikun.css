@@ -433,8 +433,8 @@ body {
 body.taamRollOn .sTaamRollSlot {
     display: block;
     flex: 0 0 auto;
-    width: 4.6em;
-    min-width: 4.6em;
+    width: 7.6em;
+    min-width: 7.6em;
     align-self: stretch;
 }
 body.taamRollOn .sTaamRoll {
@@ -442,7 +442,7 @@ body.taamRollOn .sTaamRoll {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    width: 4.6em;
+    width: 7.6em;
     overflow: visible;
     margin: 0;
     border-left: 1px solid #ecdcb6;
@@ -469,7 +469,7 @@ body.taamRollOn .sTaamRoll {
 }
 /* Combining ta'amim stay small beside a narrow base, so the roll uses a
    larger font and a short box. The mark paints outside that box and stays
-   fully visible. A pair is drawn a little smaller so both signs fit. */
+   fully visible. Grouped signs are drawn a little smaller so they fit. */
 .sTaamRollWindow {
     flex: 0 0 auto;
     display: flex;
@@ -512,11 +512,6 @@ body.taamRollOn .sTaamRoll {
 .sTaamRollSigns:has(.sTaamGlyph + .sTaamGlyph) .sTaamGlyph {
     font-size: 5em;
     width: 0.36em;
-}
-.sTaamRollSigns:has(.sTaamGlyph + .sTaamGlyph + .sTaamGlyph) .sTaamGlyph {
-    font-size: 1.7em;
-    width: 0.30em;
-    transform: translateX(8px);
 }
 .sTaamGlyphBare {
     font-size: 3.2em;
