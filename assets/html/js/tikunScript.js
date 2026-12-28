@@ -808,6 +808,7 @@ function buildColumnsByWordCount(tokens) {
 // and the other named pairs below) occupy a single roll step.
 
 var TAAM_ROLL_KEY = 'tk_taamRoll';
+var TAAM_ROLL_POS_KEY = 'tk_taamRollPos';
 var TAAM_ROLL_TAP_GAP_MS = 800;
 var TAAM_ROLL_ITEMS = [];
 var TAAM_ROLL_IDX = 0;
@@ -1025,53 +1026,94 @@ function taamItemHtml(item) {
     return html;
 }
 
-function appendTaamRollSlot(grid) {
-    if (!isTaamRollOn() || !grid) return null;
-    // The slot stays in the column and reserves the roll's width.
-    // The roll itself is taken out of the column flow and pinned to
-    // the reading stage, so the previous sign fills the area above
-    // the current sign and the next sign fills the area below it.
-    var slot = document.createElement('div');
-    slot.className = 'sTaamRollSlot';
-    var roll = document.createElement('div');
+function findTaamRoll() {
+    if (!document.getElementsByClassName) return null;
+    var found = document.getElementsByClassName('sTaamRoll');
+    return found && found.length ? found[0] : null;
+}
+
+function ensureTaamRoll() {
+    var roll = findTaamRoll();
+    if (!isTaamRollOn()) {
+        if (roll && roll.parentNode) roll.parentNode.removeChild(roll);
+        return null;
+    }
+    if (roll) return roll;
+    if (!document.body || !document.createElement) return null;
+    roll = document.createElement('div');
     roll.className = 'sTaamRoll';
     roll.setAttribute('aria-label', 'גלגלת טעמים');
-    slot.appendChild(roll);
-    grid.appendChild(slot);
+    document.body.appendChild(roll);
+    wireTaamRollGestures();
     return roll;
+}
+
+function readTaamRollPos() {
+    try {
+        var raw = localStorage.getItem(TAAM_ROLL_POS_KEY);
+        if (!raw) return null;
+        var pos = JSON.parse(raw);
+        if (pos && typeof pos.left === 'number' && typeof pos.top === 'number') {
+            return pos;
+        }
+    } catch (e) {}
+    return null;
+}
+
+function saveTaamRollPos(left, top) {
+    try {
+        localStorage.setItem(TAAM_ROLL_POS_KEY, JSON.stringify({
+            left: left,
+            top: top
+        }));
+    } catch (e) {}
+}
+
+function taamRollBox(roll) {
+    var w = roll && roll.offsetWidth ? roll.offsetWidth : 131;
+    var h = roll && roll.offsetHeight ? roll.offsetHeight : 131;
+    return { w: w, h: h };
+}
+
+function clampTaamRollPos(left, top, roll) {
+    var box = taamRollBox(roll);
+    var vw = (typeof window !== 'undefined' && window.innerWidth) || 390;
+    var vh = (typeof window !== 'undefined' && window.innerHeight) || 844;
+    var maxL = Math.max(0, vw - box.w);
+    var maxT = Math.max(0, vh - box.h);
+    if (left < 0) left = 0;
+    if (top < 0) top = 0;
+    if (left > maxL) left = maxL;
+    if (top > maxT) top = maxT;
+    return { left: left, top: top };
+}
+
+function defaultTaamRollPos(roll) {
+    var box = taamRollBox(roll);
+    var vw = (typeof window !== 'undefined' && window.innerWidth) || 390;
+    var vh = (typeof window !== 'undefined' && window.innerHeight) || 844;
+    var footerH = 0;
+    var footer = document.querySelector ? document.querySelector('.readFooter') : null;
+    if (footer && footer.getBoundingClientRect) {
+        var fr = footer.getBoundingClientRect();
+        if (fr && fr.height) footerH = fr.height;
+    }
+    return clampTaamRollPos((vw - box.w) / 2, vh - footerH - box.h - 10, roll);
 }
 
 function placeTaamRoll() {
     var roll = findTaamRoll();
-    var col = document.getElementById('readColumn');
-    if (!roll || !col || !col.getElementsByClassName) return;
-    var slots = col.getElementsByClassName('sTaamRollSlot');
-    var slot = slots && slots.length ? slots[0] : null;
-    if (!slot || typeof slot.getBoundingClientRect !== 'function') return;
-    var rect = slot.getBoundingClientRect();
-    if (!rect || !rect.width) return;
-    var stage = document.getElementById('readStage');
-    var stageRect = stage && stage.getBoundingClientRect
-        ? stage.getBoundingClientRect()
-        : null;
+    if (!roll) return;
+    var saved = readTaamRollPos();
+    var pos = saved
+        ? clampTaamRollPos(saved.left, saved.top, roll)
+        : defaultTaamRollPos(roll);
     roll.style.position = 'fixed';
-    roll.style.left = rect.left + 'px';
-    roll.style.width = rect.width + 'px';
+    roll.style.left = pos.left + 'px';
+    roll.style.top = pos.top + 'px';
+    roll.style.width = '';
+    roll.style.height = '';
     roll.style.transform = 'none';
-    if (stageRect && stageRect.height) {
-        roll.style.top = stageRect.top + 'px';
-        roll.style.height = stageRect.height + 'px';
-    } else {
-        roll.style.top = '50%';
-        roll.style.transform = 'translateY(-50%)';
-    }
-}
-
-function findTaamRoll() {
-    var col = document.getElementById('readColumn');
-    if (!col || !col.getElementsByClassName) return null;
-    var found = col.getElementsByClassName('sTaamRoll');
-    return found && found.length ? found[0] : null;
 }
 
 function renderTaamRollFace() {
@@ -1080,8 +1122,8 @@ function renderTaamRollFace() {
     var item = TAAM_ROLL_ITEMS[TAAM_ROLL_IDX] || null;
     // Only the current ta'am is drawn. The verse number stays in the
     // gutter on the right, where the current verse is highlighted.
-    // The empty strips above and below stay as tap targets: anywhere
-    // above steps back, anywhere below steps forward.
+    // A tap on the top half steps back, and a tap on the bottom half
+    // steps forward. Dragging the square moves it.
     roll.innerHTML =
         '<div class="sTaamRollSide sTaamRollPrev" data-roll-step="-1"></div>' +
         '<div class="sTaamRollWindow">' +
@@ -1187,7 +1229,11 @@ function jumpTaamRollToVerse(chapter, verse) {
 }
 
 function syncTaamRoll(preserveIdx) {
-    if (!isTaamRollOn() || !COLUMNS) return;
+    if (!isTaamRollOn() || !COLUMNS) {
+        ensureTaamRoll();
+        return;
+    }
+    ensureTaamRoll();
     var col = COLUMNS[COLUMN_IDX];
     var rebuilt = collectColumnTaamRoll(col);
     var sameCol = TAAM_ROLL_COL === COLUMN_IDX;
@@ -1211,50 +1257,91 @@ function wireTaamRollGestures() {
     if (!roll || roll.__taamWired) return;
     roll.__taamWired = true;
 
+    var startX = 0;
     var startY = 0;
+    var origLeft = 0;
+    var origTop = 0;
     var dragging = false;
-    var stepped = false;
-    var STEP_PX = 28;
+    var moved = false;
+    var DRAG_PX = 8;
 
-    function onDown(y) {
-        startY = y;
+    function eventPoint(e) {
+        if (e.touches && e.touches.length) {
+            return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+        if (e.changedTouches && e.changedTouches.length) {
+            return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+        }
+        return { x: e.clientX, y: e.clientY };
+    }
+    function onDown(e) {
+        var p = eventPoint(e);
+        var rect = roll.getBoundingClientRect
+            ? roll.getBoundingClientRect()
+            : { left: 0, top: 0 };
+        startX = p.x;
+        startY = p.y;
+        origLeft = rect.left || 0;
+        origTop = rect.top || 0;
         dragging = true;
-        stepped = false;
+        moved = false;
     }
-    function onMove(y) {
+    function onMove(e) {
         if (!dragging) return;
-        var dy = y - startY;
-        if (Math.abs(dy) < STEP_PX) return;
-        // Finger moving up rolls forward to the next ta'am, like
-        // turning a drum toward the reader.
-        stepTaamRoll(dy < 0 ? 1 : -1);
-        startY = y;
-        stepped = true;
+        var p = eventPoint(e);
+        var dx = p.x - startX;
+        var dy = p.y - startY;
+        if (!moved && Math.abs(dx) < DRAG_PX && Math.abs(dy) < DRAG_PX) return;
+        moved = true;
+        var pos = clampTaamRollPos(origLeft + dx, origTop + dy, roll);
+        roll.style.left = pos.left + 'px';
+        roll.style.top = pos.top + 'px';
+        if (e.cancelable) e.preventDefault();
     }
-    function onUp() { dragging = false; }
+    function onUp(e) {
+        if (!dragging) return;
+        dragging = false;
+        if (moved) {
+            var rect = roll.getBoundingClientRect
+                ? roll.getBoundingClientRect()
+                : { left: origLeft, top: origTop };
+            saveTaamRollPos(rect.left || 0, rect.top || 0);
+            moved = false;
+            return;
+        }
+        var p = eventPoint(e);
+        var box = roll.getBoundingClientRect
+            ? roll.getBoundingClientRect()
+            : { top: 0, height: 108 };
+        var mid = (box.top || 0) + ((box.height || 108) / 2);
+        stepTaamRoll(p.y < mid ? -1 : 1);
+    }
 
     roll.addEventListener('touchstart', function (e) {
         if (!e.touches || e.touches.length !== 1) return;
-        onDown(e.touches[0].clientY);
+        onDown(e);
     }, { passive: true });
     roll.addEventListener('touchmove', function (e) {
         if (!dragging || !e.touches || e.touches.length !== 1) return;
-        onMove(e.touches[0].clientY);
-        if (e.cancelable) e.preventDefault();
+        onMove(e);
     }, { passive: false });
     roll.addEventListener('touchend', onUp, { passive: true });
-    roll.addEventListener('touchcancel', onUp, { passive: true });
+    roll.addEventListener('touchcancel', function () {
+        dragging = false;
+        moved = false;
+    }, { passive: true });
 
     roll.addEventListener('mousedown', function (e) {
-        onDown(e.clientY);
+        onDown(e);
         e.preventDefault();
     });
-    roll.addEventListener('mousemove', function (e) {
-        if (!dragging) return;
-        onMove(e.clientY);
-    });
-    roll.addEventListener('mouseup', onUp);
-    roll.addEventListener('mouseleave', onUp);
+    if (typeof window !== 'undefined' && window.addEventListener) {
+        window.addEventListener('mousemove', function (e) {
+            if (!dragging) return;
+            onMove(e);
+        });
+        window.addEventListener('mouseup', onUp);
+    }
 
     roll.addEventListener('wheel', function (e) {
         if (!e.deltaY) return;
@@ -1262,19 +1349,10 @@ function wireTaamRollGestures() {
         if (e.cancelable) e.preventDefault();
     }, { passive: false });
 
-    // The whole area above the current sign steps back, and the whole
-    // area below it, down to the end of the page, steps forward.
-    roll.addEventListener('click', function (e) {
-        if (stepped) { stepped = false; return; }
-        var node = e.target;
-        while (node && node !== roll) {
-            if (node.getAttribute && node.getAttribute('data-roll-step')) {
-                stepTaamRoll(parseInt(node.getAttribute('data-roll-step'), 10));
-                return;
-            }
-            node = node.parentNode;
-        }
-    });
+    if (typeof window !== 'undefined' && window.addEventListener && !window.__taamRollResizeWired) {
+        window.__taamRollResizeWired = true;
+        window.addEventListener('resize', function () { placeTaamRoll(); });
+    }
 }
 
 function wireTaamRollHeaderUnlock() {
@@ -1688,7 +1766,6 @@ function computeGlobalFontSize(body) {
     var linesEl = document.createElement('div');
     linesEl.className = 'sColLines';
     grid.appendChild(gutter);
-    appendTaamRollSlot(grid);
     grid.appendChild(linesEl);
     sCol.appendChild(grid);
     body.appendChild(sCol);
@@ -1851,7 +1928,6 @@ function preMeasureColumnFontSize(body, items, col) {
     var linesEl = document.createElement('div');
     linesEl.className = 'sColLines';
     grid.appendChild(gutter);
-    appendTaamRollSlot(grid);
     grid.appendChild(linesEl);
     // Need a parent that has the right width: use scrollColumn.
     var sCol = document.createElement('div');
@@ -1969,7 +2045,6 @@ function layoutLinesFromOCR(host, items, col) {
     var gutter = document.createElement('div');
     gutter.className = 'sColGutter';
     grid.appendChild(gutter);
-    appendTaamRollSlot(grid);
     grid.appendChild(lines);
     host.appendChild(grid);
 
@@ -2662,7 +2737,6 @@ function layoutLines(host, items, col) {
     var gutter = document.createElement('div');
     gutter.className = 'sColGutter';
     grid.appendChild(gutter);
-    appendTaamRollSlot(grid);
     grid.appendChild(lines);
     host.appendChild(grid);
 

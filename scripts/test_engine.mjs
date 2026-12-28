@@ -1364,15 +1364,15 @@ console.log('\n[taam roll] extraction and sung-together pairs');
     }
     ctx.setTaamRollOn(true);
     ctx.renderColumn(0);
-    const rolls = column.getElementsByClassName('sTaamRoll');
-    assert(rolls.length === 1, 'enabled roll inserts one column beside the verse numbers');
+    const rolls = document.getElementsByClassName('sTaamRoll');
+    assert(rolls.length === 1, 'enabled roll mounts one floating square');
+    assert(column.getElementsByClassName('sTaamRoll').length === 0,
+        'the floating square stays outside the Torah column');
     const grid = column.querySelector('.sColGrid');
     assert(grid && grid.children[0].classList.contains('sColGutter'),
         'verse-number gutter stays the first (right-hand) grid child');
-    assert(grid && grid.children[1].classList.contains('sTaamRollSlot'),
-        'taam roll slot sits immediately left of the verse numbers');
-    assert(grid.children[1].getElementsByClassName('sTaamRoll').length === 1,
-        'taam roll is mounted inside that slot');
+    assert(grid && grid.children[1].classList.contains('sColLines'),
+        'the Torah lines sit beside the verse numbers with no roll column');
     const roll = rolls[0];
     assert(roll.getElementsByClassName('sTaamRollSigns').length === 1,
         'roll draws only the current taam');
@@ -1380,7 +1380,9 @@ console.log('\n[taam roll] extraction and sung-together pairs');
         'roll does not repeat the verse number beside the taam');
     assert(roll.getElementsByClassName('sTaamRollPrev').length === 1 &&
         roll.getElementsByClassName('sTaamRollNext').length === 1,
-        'empty strips above and below the current taam stay as tap targets');
+        'the top and bottom halves of the square stay as tap targets');
+    assert(parseFloat(roll.style.top) > 400,
+        'the square starts at the bottom of the screen');
     ctx.jumpTaamRollToVerse(1, 2);
     assert(ctx.TAAM_ROLL_ITEMS[ctx.TAAM_ROLL_IDX].verse === 2,
         'tapping a verse number starts the roll on that verse');
@@ -1405,7 +1407,7 @@ console.log('\n[taam roll] extraction and sung-together pairs');
         'tapping that bottom verse stays on the page and shows the next page taam');
     ctx.setTaamRollOn(false);
     ctx.renderColumn(0);
-    assert(column.getElementsByClassName('sTaamRoll').length === 0,
+    assert(document.getElementsByClassName('sTaamRoll').length === 0,
         'roll stays hidden until the header unlock');
 }
 
