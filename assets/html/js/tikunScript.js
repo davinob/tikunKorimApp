@@ -1002,8 +1002,8 @@ function appendTaamRollSlot(grid) {
     if (!isTaamRollOn() || !grid) return null;
     // The slot stays in the column and reserves the roll's width.
     // The roll itself is taken out of the column flow and pinned to
-    // the vertical middle of the screen, so it stays beside the
-    // verse numbers without sitting at the top of the page.
+    // the reading stage, so the previous sign fills the area above
+    // the current sign and the next sign fills the area below it.
     var slot = document.createElement('div');
     slot.className = 'sTaamRollSlot';
     var roll = document.createElement('div');
@@ -1023,11 +1023,21 @@ function placeTaamRoll() {
     if (!slot || typeof slot.getBoundingClientRect !== 'function') return;
     var rect = slot.getBoundingClientRect();
     if (!rect || !rect.width) return;
+    var stage = document.getElementById('readStage');
+    var stageRect = stage && stage.getBoundingClientRect
+        ? stage.getBoundingClientRect()
+        : null;
     roll.style.position = 'fixed';
     roll.style.left = rect.left + 'px';
     roll.style.width = rect.width + 'px';
-    roll.style.top = '50%';
-    roll.style.transform = 'translateY(-50%)';
+    roll.style.transform = 'none';
+    if (stageRect && stageRect.height) {
+        roll.style.top = stageRect.top + 'px';
+        roll.style.height = stageRect.height + 'px';
+    } else {
+        roll.style.top = '50%';
+        roll.style.transform = 'translateY(-50%)';
+    }
 }
 
 function findTaamRoll() {
@@ -1041,17 +1051,25 @@ function renderTaamRollFace() {
     var roll = findTaamRoll();
     if (!roll) return;
     var item = TAAM_ROLL_ITEMS[TAAM_ROLL_IDX] || null;
+    var prev = TAAM_ROLL_IDX > 0 ? TAAM_ROLL_ITEMS[TAAM_ROLL_IDX - 1] : null;
+    var next = TAAM_ROLL_IDX < TAAM_ROLL_ITEMS.length - 1
+        ? TAAM_ROLL_ITEMS[TAAM_ROLL_IDX + 1]
+        : null;
     var verseLabel = '';
     if (item && item.verse) verseLabel = hebrewNumeral(item.verse);
     roll.innerHTML =
-        '<div class="sTaamRollHint" aria-hidden="true">⌃</div>' +
+        '<div class="sTaamRollSide sTaamRollPrev" data-roll-step="-1">' +
+            '<div class="sTaamRollSigns">' + taamItemHtml(prev) + '</div>' +
+        '</div>' +
         '<div class="sTaamRollWindow">' +
             '<div class="sTaamRollSigns">' + taamItemHtml(item) + '</div>' +
             (verseLabel
                 ? '<div class="sTaamRollVerse">' + verseLabel + '</div>'
                 : '') +
         '</div>' +
-        '<div class="sTaamRollHint" aria-hidden="true">⌄</div>';
+        '<div class="sTaamRollSide sTaamRollNext" data-roll-step="1">' +
+            '<div class="sTaamRollSigns">' + taamItemHtml(next) + '</div>' +
+        '</div>';
     highlightTaamRollVerse(item);
 }
 
@@ -1166,14 +1184,18 @@ function wireTaamRollGestures() {
         if (e.cancelable) e.preventDefault();
     }, { passive: false });
 
-    // A tap on the upper / lower half also steps, for readers who
-    // cannot drag cleanly while holding the tikkun.
+    // The whole area above the current sign steps back, and the whole
+    // area below it, down to the end of the page, steps forward.
     roll.addEventListener('click', function (e) {
         if (stepped) { stepped = false; return; }
-        var rect = roll.getBoundingClientRect ? roll.getBoundingClientRect() : null;
-        if (!rect) return;
-        var mid = rect.top + rect.height / 2;
-        stepTaamRoll(e.clientY < mid ? -1 : 1);
+        var node = e.target;
+        while (node && node !== roll) {
+            if (node.getAttribute && node.getAttribute('data-roll-step')) {
+                stepTaamRoll(parseInt(node.getAttribute('data-roll-step'), 10));
+                return;
+            }
+            node = node.parentNode;
+        }
     });
 }
 

@@ -424,8 +424,8 @@ body {
 
 /* Hidden ta'am roll: the slot sits immediately to the left of the
    verse-number gutter (RTL flex puts the gutter first, on the right)
-   and keeps that width reserved. The roll itself is fixed to the
-   vertical middle of the screen. */
+   and keeps that width reserved. The roll itself is pinned to the
+   reading stage, from the top of the page to the bottom. */
 .sTaamRollSlot,
 .sTaamRoll {
     display: none;
@@ -433,8 +433,8 @@ body {
 body.taamRollOn .sTaamRollSlot {
     display: block;
     flex: 0 0 auto;
-    width: 3.3em;
-    min-width: 3.3em;
+    width: 7.4em;
+    min-width: 7.4em;
     align-self: stretch;
 }
 body.taamRollOn .sTaamRoll {
@@ -442,8 +442,8 @@ body.taamRollOn .sTaamRoll {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    width: 3.3em;
-    height: 8.4em;
+    width: 7.4em;
+    overflow: visible;
     margin: 0;
     border-left: 1px solid #ecdcb6;
     border-right: 1px solid #ecdcb6;
@@ -453,38 +453,80 @@ body.taamRollOn .sTaamRoll {
     cursor: ns-resize;
     z-index: 4;
 }
-.sTaamRollHint {
-    font-size: 0.55em;
-    line-height: 1;
-    color: #b9a27a;
-    font-family: var(--uiFontStack);
+.sTaamRollSide {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 0;
+    cursor: pointer;
+}
+.sTaamRollPrev,
+.sTaamRollNext {
+    align-items: center;
+    justify-content: center;
+    padding-left: 0.55em;
+    box-sizing: border-box;
+}
+/* Combining ta'amim stay small beside a narrow base, so the roll uses a
+   large font and a short box. The mark paints outside that box and stays
+   fully visible. A pair is drawn a little smaller so both signs fit. */
+.sTaamRollSide .sTaamGlyph {
+    font-size: 11em;
+    width: 0.36em;
+    height: 0.36em;
+    opacity: 0.84;
 }
 .sTaamRollWindow {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     width: 100%;
-    overflow: hidden;
+    min-height: 7.4em;
+    overflow: visible;
+    /* The combining mark paints toward the left of its base, so the
+       current sign is shifted right to sit in the middle of the roll. */
+    padding: 0.35em 0 0.35em 0.85em;
+    box-sizing: border-box;
 }
 .sTaamRollSigns {
     display: flex;
     flex-direction: row;
     direction: rtl;
-    align-items: flex-end;
+    align-items: center;
     justify-content: center;
-    gap: 0.02em;
-    min-height: 1.6em;
+    gap: 0;
+    min-height: 6.6em;
+    overflow: visible;
 }
 .sTaamGlyph {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     font-family: var(--torahFontStack);
-    font-size: 2.6em;
-    line-height: 1.25;
+    font-size: 20em;
+    line-height: 1;
+    width: 0.34em;
+    height: 0.36em;
+    overflow: visible;
     color: var(--colorScrollInk);
 }
+.sTaamRollSigns:has(.sTaamGlyph + .sTaamGlyph) .sTaamGlyph {
+    font-size: 9.2em;
+    width: 0.36em;
+}
 .sTaamGlyphBare {
-    font-size: 1.15em;
+    font-size: 7.2em;
+    width: auto;
+    height: auto;
+}
+.sTaamRollSide .sTaamGlyphBare {
+    font-size: 4em;
+    width: auto;
+    height: auto;
 }
 .sTaamRollVerse {
     margin-top: 0.15em;
