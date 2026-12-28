@@ -61,8 +61,20 @@ class FakeElement {
     this.attrs.delete(k);
     if (k.startsWith('data-')) delete this.dataset[k.slice(5)];
   }
-  appendChild(c) { c.parent = this; this.children.push(c); return c; }
+  appendChild(c) {
+    if (c.parent && c.parent.children) {
+      const prev = c.parent.children.indexOf(c);
+      if (prev >= 0) c.parent.children.splice(prev, 1);
+    }
+    c.parent = this;
+    this.children.push(c);
+    return c;
+  }
   insertBefore(c, before) {
+    if (c.parent && c.parent.children) {
+      const prev = c.parent.children.indexOf(c);
+      if (prev >= 0) c.parent.children.splice(prev, 1);
+    }
     c.parent = this;
     const i = before ? this.children.indexOf(before) : -1;
     if (i < 0) this.children.unshift(c);
@@ -81,6 +93,10 @@ class FakeElement {
   set innerHTML(html) {
     this.children = [];
     this._textContent = '';
+    parseInto(html, this);
+  }
+  insertAdjacentHTML(position, html) {
+    if (position !== 'beforeend') return;
     parseInto(html, this);
   }
   get innerHTML() { return ''; }
@@ -269,6 +285,12 @@ window.window = window;
 // Mock fetch -> returns the bundled torah.json (and a stub layout)
 let layoutJson = '{}';
 try { layoutJson = readFileSync(resolve(repo, 'assets/html/data/layout.json'), 'utf8'); } catch {}
+if (!layoutJson || !layoutJson.trim()) {
+  // Committed layout.json is an empty placeholder; the app reads layout.js.
+  const layoutJs = readFileSync(resolve(repo, 'assets/html/data/layout.js'), 'utf8');
+  const eq = layoutJs.indexOf('=');
+  layoutJson = layoutJs.slice(eq + 1).trim().replace(/;?\s*$/, '');
+}
 const fetch = (url) => {
   if (url.includes('torah.json')) {
     return Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(torahJson)) });
@@ -1245,6 +1267,78 @@ for (const [ref, label] of refsToCheck) {
             `non-today Saturday input keeps strict mapping ` +
             `(got ${r.toISOString().slice(0, 10)}, expected 2026-05-23)`);
     }
+}
+
+console.log('\n[taam roll] extraction and sung-together pairs');
+{
+    const glyph = ctx.taamMarkHtml('\u0596');
+    assert(glyph.indexOf('\u05D0') < 0 && glyph.indexOf('\u0596') >= 0,
+        'roll glyph shows the taam mark without an aleph');
+
+    const doubled = ctx.extractWordTaamUnits('ת֨הו֙', 1, 2);
+    assert(doubled.length === 1 && doubled[0].marks[0] === '\u0599',
+        'mil\'el pashta written with kadma+pashta marks is one pashta');
+
+    const sameWordPair = ctx.groupTaamUnits(
+        ctx.extractWordTaamUnits('ונ֨תת֜י', 1, 1));
+    assert(sameWordPair.length === 1 && sameWordPair[0].pair === 'kadma-azla',
+        'kadma and geresh on one word roll as kadma ve-azla');
+
+    const across = ctx.groupTaamUnits(
+        ctx.extractWordTaamUnits('יקו֨ו', 1, 9).concat(
+            ctx.extractWordTaamUnits('המ֜ים', 1, 9)));
+    assert(across.length === 1 && across[0].pair === 'kadma-azla',
+        'kadma then geresh on the next word roll together');
+
+    const mahpach = ctx.groupTaamUnits(
+        ctx.extractWordTaamUnits('אלה֤ים', 1, 4).concat(
+            ctx.extractWordTaamUnits('לאור֙', 1, 4)));
+    assert(mahpach.length === 1 && mahpach[0].pair === 'mahpach-pashta',
+        'mahpach and pashta roll together');
+
+    const munachZakef = ctx.groupTaamUnits(
+        ctx.extractWordTaamUnits('ולמ֣ועד֔ים', 1, 14));
+    assert(munachZakef.length === 2,
+        'munach and zakef katon stay two roll steps');
+
+    const verseEnd = ctx.extractWordTaamUnits('הארץ׃', 1, 1);
+    assert(verseEnd.length === 1 && verseEnd[0].marks[0] === '\u05C3',
+        'sof pasuk is its own roll step');
+
+    const col0 = ctx.collectColumnTaamRoll(ctx.COLUMNS[0]);
+    assert(col0.length > 8, `column 0 roll has ${col0.length} steps`);
+    assert(col0[0].marks[0] === '\u0596',
+        'Bereshit column roll opens on tipcha');
+    let sawPair = false;
+    for (let c = 0; c < ctx.COLUMNS.length && !sawPair; c++) {
+        const steps = ctx.collectColumnTaamRoll(ctx.COLUMNS[c]);
+        for (let i = 0; i < steps.length; i++) {
+            if (steps[i].pair === 'kadma-azla') { sawPair = true; break; }
+        }
+    }
+    assert(sawPair, 'some column roll includes a kadma ve-azla pair');
+
+    // Earlier help-popup checks detach every body child. Put the
+    // reader nodes back so renderColumn() can find #readColumn.
+    if (!document.getElementById('readColumn')) {
+        body.appendChild(stage);
+    }
+    ctx.setTaamRollOn(true);
+    ctx.renderColumn(0);
+    const rolls = column.getElementsByClassName('sTaamRoll');
+    assert(rolls.length === 1, 'enabled roll inserts one column beside the verse numbers');
+    const grid = column.querySelector('.sColGrid');
+    assert(grid && grid.children[0].classList.contains('sColGutter'),
+        'verse-number gutter stays the first (right-hand) grid child');
+    assert(grid && grid.children[1].classList.contains('sTaamRoll'),
+        'taam roll sits immediately left of the verse numbers');
+    ctx.jumpTaamRollToVerse(1, 2);
+    assert(ctx.TAAM_ROLL_ITEMS[ctx.TAAM_ROLL_IDX].verse === 2,
+        'tapping a verse number starts the roll on that verse');
+    ctx.setTaamRollOn(false);
+    ctx.renderColumn(0);
+    assert(column.getElementsByClassName('sTaamRoll').length === 0,
+        'roll stays hidden until the header unlock');
 }
 
 console.log(`\n--- ${passes} passed, ${fails} failed ---`);

@@ -418,6 +418,79 @@ body {
    stack vertically within the entry instead of overflowing horizontally
    off the gutter's narrow column. */
 .sGutterEntry .sVerseNum { display: block; }
+.sVerseNum.sVerseNumRoll {
+    background: rgba(176, 123, 45, 0.22);
+}
+
+/* Hidden ta'am roll: sits immediately to the left of the verse-number
+   gutter (RTL flex puts the gutter first, on the right). Sticky so the
+   current sign stays in view while the reader scrolls the column. */
+.sTaamRoll {
+    display: none;
+}
+body.taamRollOn .sTaamRoll {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 3.3em;
+    min-width: 3.3em;
+    position: sticky;
+    top: 8px;
+    align-self: flex-start;
+    height: 8.4em;
+    margin-left: 2px;
+    margin-right: 2px;
+    border-left: 1px solid #ecdcb6;
+    border-right: 1px solid #ecdcb6;
+    background: rgba(253, 246, 227, 0.96);
+    touch-action: none;
+    user-select: none;
+    cursor: ns-resize;
+    z-index: 2;
+}
+.sTaamRollHint {
+    font-size: 0.55em;
+    line-height: 1;
+    color: #b9a27a;
+    font-family: var(--uiFontStack);
+}
+.sTaamRollWindow {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    overflow: hidden;
+}
+.sTaamRollSigns {
+    display: flex;
+    flex-direction: row;
+    direction: rtl;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.02em;
+    min-height: 1.6em;
+}
+.sTaamGlyph {
+    font-family: var(--torahFontStack);
+    font-size: 2.6em;
+    line-height: 1.25;
+    color: var(--colorScrollInk);
+}
+.sTaamGlyphBare {
+    font-size: 1.15em;
+}
+.sTaamRollVerse {
+    margin-top: 0.15em;
+    font-family: var(--torahFontStack);
+    font-size: 0.62em;
+    font-weight: bold;
+    color: var(--colorVerseNum);
+    line-height: 1;
+}
 
 .sColLines {
     flex: 1 1 auto;
