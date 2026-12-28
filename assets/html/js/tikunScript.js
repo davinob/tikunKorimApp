@@ -968,20 +968,6 @@ function groupTaamUnits(units) {
             i += 2;
             continue;
         }
-        // Pashta, yetiv and pashta sung together stay one roll item.
-        if (unitMark(cur) === TAAM.PASHTA &&
-            unitMark(next) === TAAM.YETIV &&
-            unitMark(third) === TAAM.PASHTA &&
-            sameTaamVerse(cur, next) && sameTaamVerse(next, third)) {
-            out.push({
-                marks: [TAAM.PASHTA, TAAM.YETIV, TAAM.PASHTA],
-                chapter: cur.chapter,
-                verse: cur.verse,
-                pair: 'pashta-yetiv-pashta'
-            });
-            i += 2;
-            continue;
-        }
         var kind = next ? pairKind(unitMark(cur), unitMark(next)) : null;
         // A pair may sit on one word or on two neighbouring words, but
         // it never crosses a verse boundary.
