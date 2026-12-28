@@ -1002,8 +1002,8 @@ function appendTaamRollSlot(grid) {
     if (!isTaamRollOn() || !grid) return null;
     // The slot stays in the column and reserves the roll's width.
     // The roll itself is taken out of the column flow and pinned to
-    // the vertical middle of the screen, so it stays beside the
-    // verse numbers without sitting at the top of the page.
+    // the reading stage, so the previous sign fills the area above
+    // the current sign and the next sign fills the area below it.
     var slot = document.createElement('div');
     slot.className = 'sTaamRollSlot';
     var roll = document.createElement('div');
