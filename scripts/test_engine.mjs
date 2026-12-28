@@ -1380,7 +1380,7 @@ console.log('\n[taam roll] extraction and sung-together pairs');
         'roll does not repeat the verse number beside the taam');
     assert(roll.getElementsByClassName('sTaamRollPrev').length === 1 &&
         roll.getElementsByClassName('sTaamRollNext').length === 1,
-        'the top and bottom halves of the square stay as tap targets');
+        'a tap anywhere on the square can show the next taam');
     assert(parseFloat(roll.style.top) > 400,
         'the square starts at the bottom of the screen');
     ctx.jumpTaamRollToVerse(1, 2);

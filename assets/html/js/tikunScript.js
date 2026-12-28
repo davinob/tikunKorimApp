@@ -1122,8 +1122,8 @@ function renderTaamRollFace() {
     var item = TAAM_ROLL_ITEMS[TAAM_ROLL_IDX] || null;
     // Only the current ta'am is drawn. The verse number stays in the
     // gutter on the right, where the current verse is highlighted.
-    // A tap on the top half steps back, and a tap on the bottom half
-    // steps forward. Dragging the square moves it.
+    // A tap anywhere on the square shows the next ta'am.
+    // Dragging the square moves it.
     roll.innerHTML =
         '<div class="sTaamRollSide sTaamRollPrev" data-roll-step="-1"></div>' +
         '<div class="sTaamRollWindow">' +
@@ -1309,12 +1309,7 @@ function wireTaamRollGestures() {
             moved = false;
             return;
         }
-        var p = eventPoint(e);
-        var box = roll.getBoundingClientRect
-            ? roll.getBoundingClientRect()
-            : { top: 0, height: 108 };
-        var mid = (box.top || 0) + ((box.height || 108) / 2);
-        stepTaamRoll(p.y < mid ? -1 : 1);
+        stepTaamRoll(1);
     }
 
     roll.addEventListener('touchstart', function (e) {
