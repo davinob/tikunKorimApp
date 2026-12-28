@@ -799,6 +799,390 @@ function buildColumnsByWordCount(tokens) {
 }
 
 
+// ==================== HIDDEN TA'AM ROLL ====================
+//
+// Practice aid for the baal kore: a one-sign-at-a-time roll of the
+// cantillation marks on the current page, with no word attached.
+// Hidden until the reader taps the page header five times in a row.
+// Pairs that are chanted as one unit (kadma ve-azla, mahpach-pashta,
+// and the other named pairs below) occupy a single roll step.
+
+var TAAM_ROLL_KEY = 'tk_taamRoll';
+var TAAM_ROLL_TAP_GAP_MS = 800;
+var TAAM_ROLL_ITEMS = [];
+var TAAM_ROLL_IDX = 0;
+var TAAM_ROLL_COL = -1;
+
+var TAAM = {
+    ETNACHTA: '\u0591',
+    SEGOL: '\u0592',
+    SHALSHELET: '\u0593',
+    ZAKEF_KATON: '\u0594',
+    ZAKEF_GADOL: '\u0595',
+    TIPCHA: '\u0596',
+    REVIA: '\u0597',
+    PASHTA: '\u0599',
+    YETIV: '\u059A',
+    TEVIR: '\u059B',
+    GERESH: '\u059C',
+    GERSHAYIM: '\u059E',
+    KARNEI_FARAH: '\u059F',
+    TELISHA_GEDOLA: '\u05A0',
+    PAZER: '\u05A1',
+    MUNACH: '\u05A3',
+    MAHPACH: '\u05A4',
+    MERCHA: '\u05A5',
+    MERCHA_KEFULA: '\u05A6',
+    DARGA: '\u05A7',
+    KADMA: '\u05A8',
+    TELISHA_KETANA: '\u05A9',
+    YERACH: '\u05AA',
+    ZARQA: '\u05AE',
+    PASEQ: '\u05C0',
+    SOF_PASUK: '\u05C3'
+};
+
+function isTaamRollOn() {
+    try { return localStorage.getItem(TAAM_ROLL_KEY) === '1'; }
+    catch (e) { return false; }
+}
+
+function setTaamRollOn(on) {
+    try { localStorage.setItem(TAAM_ROLL_KEY, on ? '1' : '0'); }
+    catch (e) {}
+    if (document.body && document.body.classList) {
+        document.body.classList.toggle('taamRollOn', !!on);
+    }
+}
+
+function applyTaamRollBodyClass() {
+    if (document.body && document.body.classList) {
+        document.body.classList.toggle('taamRollOn', isTaamRollOn());
+    }
+}
+
+// Marks that combine with a letter. Paseq and sof pasuk are spacing
+// characters and are rendered on their own.
+function isCombiningTaam(ch) {
+    var c = ch.charCodeAt(0);
+    return c >= 0x0591 && c <= 0x05AF;
+}
+
+function wordTaamSource(tk) {
+    if (!tk) return '';
+    if (typeof tk.t === 'string' && tk.t) return tk.t;
+    if (typeof tk.f === 'string') return tk.f;
+    return '';
+}
+
+// Pull chantable signs from one word, in reading order.
+// A mil'el pashta is written twice (kadma-shaped mark + pashta, or two
+// pashta marks). That doubled writing is ONE pashta, not kadma + pashta.
+function extractWordTaamUnits(text, chapter, verse) {
+    var units = [];
+    if (!text) return units;
+    var marks = [];
+    for (var i = 0; i < text.length; i++) {
+        var ch = text.charAt(i);
+        if (isCombiningTaam(ch) || ch === TAAM.PASEQ || ch === TAAM.SOF_PASUK) {
+            marks.push(ch);
+        }
+    }
+    var hasKadma = marks.indexOf(TAAM.KADMA) >= 0;
+    var pashtaCount = 0;
+    for (var p = 0; p < marks.length; p++) {
+        if (marks[p] === TAAM.PASHTA) pashtaCount++;
+    }
+    var doubledPashta = (hasKadma && pashtaCount >= 1) || pashtaCount >= 2;
+    var pashtaEmitted = false;
+    for (var m = 0; m < marks.length; m++) {
+        var mark = marks[m];
+        if (doubledPashta && (mark === TAAM.KADMA || mark === TAAM.PASHTA)) {
+            if (!pashtaEmitted) {
+                units.push({
+                    marks: [TAAM.PASHTA],
+                    chapter: chapter,
+                    verse: verse
+                });
+                pashtaEmitted = true;
+            }
+            continue;
+        }
+        units.push({ marks: [mark], chapter: chapter, verse: verse });
+    }
+    return units;
+}
+
+function unitMark(unit) {
+    return unit && unit.marks && unit.marks.length === 1 ? unit.marks[0] : null;
+}
+
+// Named pairs that are taught and chanted as one unit. A servant that
+// merely happens to precede a master (munach before zakef, mercha
+// before sof pasuk) stays as its own step, so the reader still rolls
+// through each sign.
+function pairKind(a, b) {
+    if (!a || !b) return null;
+    if (a === TAAM.KADMA && b === TAAM.GERESH) return 'kadma-azla';
+    if (a === TAAM.MAHPACH && b === TAAM.PASHTA) return 'mahpach-pashta';
+    if (a === TAAM.MERCHA && b === TAAM.TIPCHA) return 'mercha-tipcha';
+    if (a === TAAM.DARGA && b === TAAM.TEVIR) return 'darga-tevir';
+    if (a === TAAM.MERCHA && b === TAAM.TEVIR) return 'mercha-tevir';
+    if (a === TAAM.ZARQA && b === TAAM.SEGOL) return 'zarqa-segol';
+    if (a === TAAM.YERACH && b === TAAM.KARNEI_FARAH) return 'yerach-karnei';
+    if (a === TAAM.MUNACH && b === TAAM.PASEQ) return 'munach-legarmeh';
+    return null;
+}
+
+function groupTaamUnits(units) {
+    var out = [];
+    for (var i = 0; i < units.length; i++) {
+        var cur = units[i];
+        var next = units[i + 1];
+        var kind = next ? pairKind(unitMark(cur), unitMark(next)) : null;
+        // A pair may sit on one word or on two neighbouring words, but
+        // it never crosses a verse boundary.
+        if (kind && cur.verse === next.verse && cur.chapter === next.chapter) {
+            out.push({
+                marks: [cur.marks[0], next.marks[0]],
+                chapter: cur.chapter,
+                verse: cur.verse,
+                pair: kind
+            });
+            i++;
+        } else {
+            out.push(cur);
+        }
+    }
+    return out;
+}
+
+function collectColumnTaamRoll(col) {
+    var units = [];
+    if (!col || !TORAH || !TORAH.tokens) return units;
+    var chapter = col.chapter;
+    var verse = col.verse;
+    for (var i = col.start; i < col.end; i++) {
+        var tk = TORAH.tokens[i];
+        if (!tk) continue;
+        if (tk.k === 'chapter') { chapter = tk.num; continue; }
+        if (tk.k === 'verse') { verse = tk.num; continue; }
+        if (tk.k !== 'w') continue;
+        var extracted = extractWordTaamUnits(wordTaamSource(tk), chapter, verse);
+        for (var e = 0; e < extracted.length; e++) units.push(extracted[e]);
+    }
+    return groupTaamUnits(units);
+}
+
+function taamMarkHtml(mark) {
+    if (mark === TAAM.PASEQ || mark === TAAM.SOF_PASUK) {
+        return '<span class="sTaamGlyph sTaamGlyphBare">' + mark + '</span>';
+    }
+    // Combining marks need a base character to shape correctly, but the
+    // roll should show the sign alone. A no-break space is that base and
+    // stays invisible, so the reader sees the ta'am without a letter.
+    return '<span class="sTaamGlyph">\u00A0' + mark + '</span>';
+}
+
+function taamItemHtml(item) {
+    if (!item) return '';
+    var html = '';
+    for (var i = 0; i < item.marks.length; i++) html += taamMarkHtml(item.marks[i]);
+    return html;
+}
+
+function appendTaamRollSlot(grid) {
+    if (!isTaamRollOn() || !grid) return null;
+    var roll = document.createElement('div');
+    roll.className = 'sTaamRoll';
+    roll.setAttribute('aria-label', 'גלגלת טעמים');
+    grid.appendChild(roll);
+    return roll;
+}
+
+function findTaamRoll() {
+    var col = document.getElementById('readColumn');
+    if (!col || !col.getElementsByClassName) return null;
+    var found = col.getElementsByClassName('sTaamRoll');
+    return found && found.length ? found[0] : null;
+}
+
+function renderTaamRollFace() {
+    var roll = findTaamRoll();
+    if (!roll) return;
+    var item = TAAM_ROLL_ITEMS[TAAM_ROLL_IDX] || null;
+    var verseLabel = '';
+    if (item && item.verse) verseLabel = hebrewNumeral(item.verse);
+    roll.innerHTML =
+        '<div class="sTaamRollHint" aria-hidden="true">⌃</div>' +
+        '<div class="sTaamRollWindow">' +
+            '<div class="sTaamRollSigns">' + taamItemHtml(item) + '</div>' +
+            (verseLabel
+                ? '<div class="sTaamRollVerse">' + verseLabel + '</div>'
+                : '') +
+        '</div>' +
+        '<div class="sTaamRollHint" aria-hidden="true">⌄</div>';
+    highlightTaamRollVerse(item);
+}
+
+function highlightTaamRollVerse(item) {
+    var col = document.getElementById('readColumn');
+    var nums = (col && col.getElementsByClassName)
+        ? col.getElementsByClassName('sVerseNum')
+        : [];
+    for (var i = 0; i < nums.length; i++) {
+        var el = nums[i];
+        var on = !!(item &&
+            String(el.getAttribute('data-verse')) === String(item.verse) &&
+            String(el.getAttribute('data-chapter') || '') === String(item.chapter || ''));
+        el.classList.toggle('sVerseNumRoll', on);
+    }
+}
+
+function stepTaamRoll(delta) {
+    if (!TAAM_ROLL_ITEMS.length) return;
+    var next = TAAM_ROLL_IDX + delta;
+    if (next < 0) next = 0;
+    if (next >= TAAM_ROLL_ITEMS.length) next = TAAM_ROLL_ITEMS.length - 1;
+    if (next === TAAM_ROLL_IDX) return;
+    TAAM_ROLL_IDX = next;
+    renderTaamRollFace();
+}
+
+function jumpTaamRollToVerse(chapter, verse) {
+    if (!isTaamRollOn()) return false;
+    var ch = String(chapter || '');
+    var v = String(verse || '');
+    for (var i = 0; i < TAAM_ROLL_ITEMS.length; i++) {
+        var it = TAAM_ROLL_ITEMS[i];
+        if (String(it.verse) === v && String(it.chapter || '') === ch) {
+            TAAM_ROLL_IDX = i;
+            renderTaamRollFace();
+            return true;
+        }
+    }
+    return false;
+}
+
+function syncTaamRoll(preserveIdx) {
+    if (!isTaamRollOn() || !COLUMNS) return;
+    var col = COLUMNS[COLUMN_IDX];
+    var rebuilt = collectColumnTaamRoll(col);
+    var sameCol = TAAM_ROLL_COL === COLUMN_IDX;
+    TAAM_ROLL_ITEMS = rebuilt;
+    TAAM_ROLL_COL = COLUMN_IDX;
+    if (!preserveIdx || !sameCol) TAAM_ROLL_IDX = 0;
+    if (TAAM_ROLL_IDX >= TAAM_ROLL_ITEMS.length) {
+        TAAM_ROLL_IDX = Math.max(0, TAAM_ROLL_ITEMS.length - 1);
+    }
+    renderTaamRollFace();
+    wireTaamRollGestures();
+}
+
+function wireTaamRollGestures() {
+    var roll = findTaamRoll();
+    if (!roll || roll.__taamWired) return;
+    roll.__taamWired = true;
+
+    var startY = 0;
+    var dragging = false;
+    var stepped = false;
+    var STEP_PX = 28;
+
+    function onDown(y) {
+        startY = y;
+        dragging = true;
+        stepped = false;
+    }
+    function onMove(y) {
+        if (!dragging) return;
+        var dy = y - startY;
+        if (Math.abs(dy) < STEP_PX) return;
+        // Finger moving up rolls forward to the next ta'am, like
+        // turning a drum toward the reader.
+        stepTaamRoll(dy < 0 ? 1 : -1);
+        startY = y;
+        stepped = true;
+    }
+    function onUp() { dragging = false; }
+
+    roll.addEventListener('touchstart', function (e) {
+        if (!e.touches || e.touches.length !== 1) return;
+        onDown(e.touches[0].clientY);
+    }, { passive: true });
+    roll.addEventListener('touchmove', function (e) {
+        if (!dragging || !e.touches || e.touches.length !== 1) return;
+        onMove(e.touches[0].clientY);
+        if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    roll.addEventListener('touchend', onUp, { passive: true });
+    roll.addEventListener('touchcancel', onUp, { passive: true });
+
+    roll.addEventListener('mousedown', function (e) {
+        onDown(e.clientY);
+        e.preventDefault();
+    });
+    roll.addEventListener('mousemove', function (e) {
+        if (!dragging) return;
+        onMove(e.clientY);
+    });
+    roll.addEventListener('mouseup', onUp);
+    roll.addEventListener('mouseleave', onUp);
+
+    roll.addEventListener('wheel', function (e) {
+        if (!e.deltaY) return;
+        stepTaamRoll(e.deltaY > 0 ? 1 : -1);
+        if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+
+    // A tap on the upper / lower half also steps, for readers who
+    // cannot drag cleanly while holding the tikkun.
+    roll.addEventListener('click', function (e) {
+        if (stepped) { stepped = false; return; }
+        var rect = roll.getBoundingClientRect ? roll.getBoundingClientRect() : null;
+        if (!rect) return;
+        var mid = rect.top + rect.height / 2;
+        stepTaamRoll(e.clientY < mid ? -1 : 1);
+    });
+}
+
+function wireTaamRollHeaderUnlock() {
+    var bar = document.querySelector('.readTopBar');
+    if (!bar || bar.__taamUnlockWired) return;
+    bar.__taamUnlockWired = true;
+    var taps = 0;
+    var lastTap = 0;
+    bar.addEventListener('click', function (e) {
+        var t = e.target;
+        while (t && t !== bar) {
+            if (t.tagName === 'BUTTON') return;
+            t = t.parentNode;
+        }
+        var now = Date.now();
+        if (now - lastTap > TAAM_ROLL_TAP_GAP_MS) taps = 0;
+        lastTap = now;
+        taps++;
+        if (taps < 5) return;
+        taps = 0;
+        var next = !isTaamRollOn();
+        setTaamRollOn(next);
+        GLOBAL_FONT_SIZE = 0;
+        GLOBAL_FONT_AVAIL_WIDTH = 0;
+        TAAM_ROLL_COL = -1;
+        if (typeof COLUMN_IDX === 'number' && COLUMNS) renderColumn(COLUMN_IDX);
+    });
+}
+
+function gestureStartedOnTaamRoll(target) {
+    var n = target;
+    while (n) {
+        if (n.classList && n.classList.contains('sTaamRoll')) return true;
+        n = n.parentNode;
+    }
+    return false;
+}
+
+
 // ==================== COLUMN RENDERING ====================
 //
 // A column is a stack of 42 horizontally-justified lines. We don't have
@@ -979,6 +1363,7 @@ function renderColumn(idx, scrollToTokenIdx) {
             if (gut && lns && lns.__gutterMarks) {
                 layoutGutter(gut, lns, lns.__gutterMarks);
             }
+            syncTaamRoll(true);
         } else {
             // Engine-fallback path: rebuild lines with the now-correct
             // font metrics. Clear the previous attempt first.
@@ -987,6 +1372,7 @@ function renderColumn(idx, scrollToTokenIdx) {
             if (grid) grid.parentNode.removeChild(grid);
             layoutLines(body, items, col);
             refreshAllWords();
+            syncTaamRoll(true);
         }
     };
     if (document.fonts && document.fonts.ready) {
@@ -995,6 +1381,7 @@ function renderColumn(idx, scrollToTokenIdx) {
     setTimeout(refit, 250);
 
     refreshAllWords();
+    syncTaamRoll(false);
     updateBreadcrumb();
     updateColInfo();
     updateNavButtons();
@@ -1167,6 +1554,7 @@ function computeGlobalFontSize(body) {
     var linesEl = document.createElement('div');
     linesEl.className = 'sColLines';
     grid.appendChild(gutter);
+    appendTaamRollSlot(grid);
     grid.appendChild(linesEl);
     sCol.appendChild(grid);
     body.appendChild(sCol);
@@ -1329,6 +1717,7 @@ function preMeasureColumnFontSize(body, items, col) {
     var linesEl = document.createElement('div');
     linesEl.className = 'sColLines';
     grid.appendChild(gutter);
+    appendTaamRollSlot(grid);
     grid.appendChild(linesEl);
     // Need a parent that has the right width: use scrollColumn.
     var sCol = document.createElement('div');
@@ -1446,6 +1835,7 @@ function layoutLinesFromOCR(host, items, col) {
     var gutter = document.createElement('div');
     gutter.className = 'sColGutter';
     grid.appendChild(gutter);
+    appendTaamRollSlot(grid);
     grid.appendChild(lines);
     host.appendChild(grid);
 
@@ -2138,6 +2528,7 @@ function layoutLines(host, items, col) {
     var gutter = document.createElement('div');
     gutter.className = 'sColGutter';
     grid.appendChild(gutter);
+    appendTaamRollSlot(grid);
     grid.appendChild(lines);
     host.appendChild(grid);
 
@@ -2752,6 +3143,14 @@ function wireTapEvents() {
             var ch = target.el.getAttribute('data-chapter') || '';
             var v  = target.el.getAttribute('data-verse');
             if (v) {
+                // With the hidden roll open, a verse-number tap chooses
+                // where the roll starts. The usual verse display cycle
+                // stays on the word taps and the top-bar toggles.
+                if (isTaamRollOn()) {
+                    jumpTaamRollToVerse(ch, v);
+                    dbg('TAP verse ' + ch + ':' + v + ' -> taam roll');
+                    return;
+                }
                 var nextV = cycleVerseModeByKey(ch + ':' + v);
                 dbg('TAP verse ' + ch + ':' + v + ' -> ' + nextV);
             }
@@ -2846,6 +3245,7 @@ function wireSwipeNavigation() {
 
     document.addEventListener('touchstart', function (e) {
         if (e.touches.length !== 1) { tracking = false; return; }
+        if (gestureStartedOnTaamRoll(e.target)) { tracking = false; return; }
         onStart(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
     document.addEventListener('touchmove', function (e) {
@@ -2862,6 +3262,7 @@ function wireSwipeNavigation() {
     // Mouse fallback for desktop / WebView debugging.
     var mouseDown = false;
     document.addEventListener('mousedown', function (e) {
+        if (gestureStartedOnTaamRoll(e.target)) { mouseDown = false; tracking = false; return; }
         mouseDown = true; onStart(e.clientX, e.clientY);
     });
     document.addEventListener('mousemove', function (e) {
@@ -2957,6 +3358,8 @@ function wireResizeRerender() {
 function initReadPage() {
     initDebugBar();
     syncToggleBar();
+    applyTaamRollBodyClass();
+    wireTaamRollHeaderUnlock();
     // First-launch intro popup. The Flutter app boots straight into the
     // reader (via indexIntro.html → ?parasha=…), so the home screen
     // isn't necessarily the first thing the user sees — we have to
