@@ -1399,7 +1399,7 @@ function startTaamRollAuto() {
             return;
         }
         stepTaamRoll(1);
-    }, 3000);
+    }, 2000);
     syncTaamRollHelpButton();
 }
 
@@ -3945,7 +3945,7 @@ function showSomekhInfo() {
             + '    </div>'
             + '    <div class="helpRow">'
             + '      <span class="helpGesture">כפתור הסומך</span>'
-            + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. הם מתחילים מהפסוק שנבחר במספרים שמימין. לחיצה ארוכה מקדמת את הטעמים לבד, כל טעם שלוש שניות. לחיצה עוצרת. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
+            + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. הם מתחילים מהפסוק שנבחר במספרים שמימין. לחיצה ארוכה מקדמת את הטעמים לבד, כל טעם שתי שניות. לחיצה עוצרת. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
             + '    </div>'
             + '  </div>'
             + '  <div class="helpBlock helpBlockEn">'
@@ -3963,7 +3963,7 @@ function showSomekhInfo() {
             + '    </div>'
             + '    <div class="helpRow">'
             + '      <span class="helpGesture">The Somekh button</span>'
-            + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. They start from the verse you select in the numbers on the right. A long press advances the marks by itself, one every three seconds. A tap stops that. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
+            + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. They start from the verse you select in the numbers on the right. A long press advances the marks by itself, one every two seconds. A tap stops that. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
             + '    </div>'
             + '  </div>'
             + '  <div class="overlayActions helpActions">'
