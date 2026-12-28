@@ -463,6 +463,10 @@ body.taamRollOn .sTaamRoll {
     font-size: 16px;
     overflow: visible;
 }
+body.taamRollOn .sTaamRoll.sTaamRollPlaying {
+    border: 3px solid var(--colorPrimary);
+    box-shadow: 0 0 0 3px rgba(49, 86, 127, 0.28), 0 4px 16px rgba(60, 40, 10, 0.2);
+}
 .sTaamRollSide {
     position: absolute;
     left: 0;

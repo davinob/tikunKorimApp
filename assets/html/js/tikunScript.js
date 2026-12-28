@@ -1335,9 +1335,18 @@ function wireTaamRollGestures() {
     var moved = false;
     var lastTouchAt = 0;
     var DRAG_PX = 8;
+    var holdTimer = null;
+    var longFired = false;
+    var LONG_MS = 550;
 
     function touchRecently() {
         return Date.now() - lastTouchAt < 700;
+    }
+    function clearHold() {
+        if (holdTimer) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+        }
     }
 
     function eventPoint(e) {
@@ -1360,6 +1369,14 @@ function wireTaamRollGestures() {
         origTop = rect.top || 0;
         dragging = true;
         moved = false;
+        longFired = false;
+        clearHold();
+        holdTimer = setTimeout(function () {
+            holdTimer = null;
+            if (!dragging || moved) return;
+            longFired = true;
+            startTaamRollAuto();
+        }, LONG_MS);
     }
     function onMove(e) {
         if (!dragging) return;
@@ -1368,6 +1385,7 @@ function wireTaamRollGestures() {
         var dy = p.y - startY;
         if (!moved && Math.abs(dx) < DRAG_PX && Math.abs(dy) < DRAG_PX) return;
         moved = true;
+        clearHold();
         var pos = clampTaamRollPos(origLeft + dx, origTop + dy, roll);
         roll.style.left = pos.left + 'px';
         roll.style.top = pos.top + 'px';
@@ -1376,12 +1394,23 @@ function wireTaamRollGestures() {
     function onUp(e) {
         if (!dragging) return;
         dragging = false;
+        clearHold();
         if (moved) {
             var rect = roll.getBoundingClientRect
                 ? roll.getBoundingClientRect()
                 : { left: origLeft, top: origTop };
             saveTaamRollPos(rect.left || 0, rect.top || 0);
             moved = false;
+            longFired = false;
+            return;
+        }
+        if (longFired) {
+            longFired = false;
+            return;
+        }
+        // While auto-play is on, a tap stops it. The next tap advances.
+        if (isTaamRollAutoOn() || TAAM_ROLL_AUTO_PENDING_PAGE) {
+            stopTaamRollAuto();
             return;
         }
         stepTaamRoll(1);
@@ -1403,8 +1432,10 @@ function wireTaamRollGestures() {
     }, { passive: true });
     roll.addEventListener('touchcancel', function () {
         lastTouchAt = Date.now();
+        clearHold();
         dragging = false;
         moved = false;
+        longFired = false;
     }, { passive: true });
 
     roll.addEventListener('mousedown', function (e) {
@@ -1451,11 +1482,16 @@ function isTaamRollAutoOn() {
 }
 
 function syncTaamRollHelpButton() {
+    var playing = isTaamRollAutoOn() || TAAM_ROLL_AUTO_PENDING_PAGE;
     var btn = document.getElementById('btnTaamHelp');
-    if (!btn || !btn.classList) return;
-    btn.classList.toggle('active', isTaamRollOn());
-    btn.classList.toggle('playing',
-        isTaamRollAutoOn() || TAAM_ROLL_AUTO_PENDING_PAGE);
+    if (btn && btn.classList) {
+        btn.classList.toggle('active', isTaamRollOn());
+        btn.classList.toggle('playing', playing);
+    }
+    var roll = findTaamRoll();
+    if (roll && roll.classList) {
+        roll.classList.toggle('sTaamRollPlaying', playing);
+    }
 }
 
 function stopTaamRollAuto(pendingNextPage) {
@@ -4044,7 +4080,7 @@ function somekhInfoOverlayHtml() {
         + '    </div>'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">כפתור הסומך</span>'
-            + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. הם מתחילים מהפסוק שנבחר במספרים שמימין. לחיצה ארוכה מקדמת את הטעמים לבד. לחיצה עוצרת. בסוף העמוד, מעבר לעמוד הבא ממשיך אוטומטית מהטעם הראשון. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
+            + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. הם מתחילים מהפסוק שנבחר במספרים שמימין. לחיצה ארוכה על הכפתור או על הריבוע מקדמת את הטעמים לבד, ומסגרת הריבוע מודגשת. לחיצה על הריבוע או על הכפתור עוצרת. בסוף העמוד, מעבר לעמוד הבא ממשיך אוטומטית מהטעם הראשון. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
         + '    </div>'
         + '  </div>'
         + '  <div class="helpBlock helpBlockEn">'
@@ -4062,7 +4098,7 @@ function somekhInfoOverlayHtml() {
         + '    </div>'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">The Somekh button</span>'
-            + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. They start from the verse you select in the numbers on the right. A long press advances the marks by itself. A tap stops that. At the end of a page, turning to the next page continues automatically from the first mark. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
+            + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. They start from the verse you select in the numbers on the right. A long press on the button or on the square advances the marks by itself, and the square border is highlighted. A tap on the square or on the button stops that. At the end of a page, turning to the next page continues automatically from the first mark. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
         + '    </div>'
         + '  </div>'
         + '  <div class="overlayActions helpActions">'

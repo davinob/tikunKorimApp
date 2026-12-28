@@ -1418,6 +1418,14 @@ console.log('\n[taam roll] extraction and sung-together pairs');
         'opening the next page after auto ends resumes from the first taam');
     ctx.stopTaamRollAuto();
 
+    ctx.startTaamRollAuto();
+    const playingRoll = document.getElementsByClassName('sTaamRoll')[0];
+    assert(playingRoll && playingRoll.classList.contains('sTaamRollPlaying'),
+        'auto-play highlights the square border');
+    ctx.stopTaamRollAuto();
+    assert(playingRoll && !playingRoll.classList.contains('sTaamRollPlaying'),
+        'stopping auto-play clears the square highlight');
+
     assert(ctx.taamRollItemDurationMs({ marks: ['\u0594'] }) === 1500,
         'zakef katon stays on the square for 1.5 seconds');
     assert(ctx.taamRollItemDurationMs({ marks: ['\u05C3'] }) === 1500,
