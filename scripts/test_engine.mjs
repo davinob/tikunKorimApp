@@ -1296,10 +1296,22 @@ console.log('\n[taam roll] extraction and sung-together pairs');
     assert(mahpach.length === 1 && mahpach[0].pair === 'mahpach-pashta',
         'mahpach and pashta roll together');
 
-    const munachZakef = ctx.groupTaamUnits(
-        ctx.extractWordTaamUnits('ולמ֣ועד֔ים', 1, 14));
-    assert(munachZakef.length === 2,
-        'munach and zakef katon stay two roll steps');
+    const munachZakef = ctx.extractWordTaamUnits('ולמ֣ועד֔ים', 1, 14);
+    assert(munachZakef.length === 1 && munachZakef[0].marks[0] === '\u0594',
+        'munach is omitted and zakef katon stays on the roll');
+
+    const skipped = ['\u05A3', '\u05A5', '\u0596', '\u05AC', '\u05AD'];
+    let skippedSeen = false;
+    for (let c = 0; c < ctx.COLUMNS.length && !skippedSeen; c++) {
+        const steps = ctx.collectColumnTaamRoll(ctx.COLUMNS[c]);
+        for (let i = 0; i < steps.length; i++) {
+            for (let m = 0; m < steps[i].marks.length; m++) {
+                if (skipped.indexOf(steps[i].marks[m]) >= 0) skippedSeen = true;
+            }
+        }
+    }
+    assert(!skippedSeen,
+        'roll omits munach, mercha, tipcha, illuy and dehi');
 
     const verseEnd = ctx.extractWordTaamUnits('הארץ׃', 1, 1);
     assert(verseEnd.length === 1 && verseEnd[0].marks[0] === '\u05C3',
@@ -1307,8 +1319,8 @@ console.log('\n[taam roll] extraction and sung-together pairs');
 
     const col0 = ctx.collectColumnTaamRoll(ctx.COLUMNS[0]);
     assert(col0.length > 8, `column 0 roll has ${col0.length} steps`);
-    assert(col0[0].marks[0] === '\u0596',
-        'Bereshit column roll opens on tipcha');
+    assert(col0[0].marks[0] === '\u0591',
+        'Bereshit column roll opens on etnachta after tipcha and munach are omitted');
     let sawPair = false;
     for (let c = 0; c < ctx.COLUMNS.length && !sawPair; c++) {
         const steps = ctx.collectColumnTaamRoll(ctx.COLUMNS[c]);

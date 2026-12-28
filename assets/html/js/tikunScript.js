@@ -833,6 +833,8 @@ var TAAM = {
     MAHPACH: '\u05A4',
     MERCHA: '\u05A5',
     MERCHA_KEFULA: '\u05A6',
+    ILLUY: '\u05AC',
+    DEHI: '\u05AD',
     DARGA: '\u05A7',
     KADMA: '\u05A8',
     TELISHA_KETANA: '\u05A9',
@@ -908,29 +910,34 @@ function extractWordTaamUnits(text, chapter, verse) {
             }
             continue;
         }
+        // The practice roll keeps the main signs only. Munach, mercha,
+        // tipcha, illuy and dehi stay off the roll.
+        if (isTaamRollSkipped(mark)) continue;
         units.push({ marks: [mark], chapter: chapter, verse: verse });
     }
     return units;
+}
+
+function isTaamRollSkipped(mark) {
+    return mark === TAAM.MUNACH ||
+        mark === TAAM.MERCHA ||
+        mark === TAAM.TIPCHA ||
+        mark === TAAM.ILLUY ||
+        mark === TAAM.DEHI;
 }
 
 function unitMark(unit) {
     return unit && unit.marks && unit.marks.length === 1 ? unit.marks[0] : null;
 }
 
-// Named pairs that are taught and chanted as one unit. A servant that
-// merely happens to precede a master (munach before zakef, mercha
-// before sof pasuk) stays as its own step, so the reader still rolls
-// through each sign.
+// Named pairs that are taught and chanted as one unit.
 function pairKind(a, b) {
     if (!a || !b) return null;
     if (a === TAAM.KADMA && b === TAAM.GERESH) return 'kadma-azla';
     if (a === TAAM.MAHPACH && b === TAAM.PASHTA) return 'mahpach-pashta';
-    if (a === TAAM.MERCHA && b === TAAM.TIPCHA) return 'mercha-tipcha';
     if (a === TAAM.DARGA && b === TAAM.TEVIR) return 'darga-tevir';
-    if (a === TAAM.MERCHA && b === TAAM.TEVIR) return 'mercha-tevir';
     if (a === TAAM.ZARQA && b === TAAM.SEGOL) return 'zarqa-segol';
     if (a === TAAM.YERACH && b === TAAM.KARNEI_FARAH) return 'yerach-karnei';
-    if (a === TAAM.MUNACH && b === TAAM.PASEQ) return 'munach-legarmeh';
     return null;
 }
 
