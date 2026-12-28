@@ -1437,6 +1437,29 @@ console.log('\n[taam roll] extraction and sung-together pairs');
         marks: ['\u05A4', '\u0599'], pair: 'mahpach-pashta'
     }) === 2000, 'a grouped pair stays on the square for two seconds');
 
+    ctx.setTaamRollOn(true);
+    ctx.renderColumn(0);
+    let sameAt = -1;
+    for (let i = 0; i < ctx.TAAM_ROLL_ITEMS.length - 1; i++) {
+        if (ctx.taamRollItemsLookSame(ctx.TAAM_ROLL_ITEMS[i],
+            ctx.TAAM_ROLL_ITEMS[i + 1])) {
+            sameAt = i;
+            break;
+        }
+    }
+    assert(sameAt >= 0, 'column 0 has the same taam twice in a row');
+    ctx.TAAM_ROLL_IDX = sameAt;
+    ctx.renderTaamRollFace();
+    ctx.stepTaamRoll(1);
+    const blankSigns = document.getElementsByClassName('sTaamRollSigns')[0];
+    assert(blankSigns && !blankSigns.textContent,
+        'the square blanks briefly before showing the same taam again');
+    ctx.clearTaamRollBlink();
+    ctx.renderTaamRollFace();
+    const shownSigns = document.getElementsByClassName('sTaamRollSigns')[0];
+    assert(shownSigns && shownSigns.textContent,
+        'the repeated taam is drawn again after the blank');
+
     ctx.setTaamRollOn(false);
     ctx.renderColumn(0);
     assert(document.getElementsByClassName('sTaamRoll').length === 0,

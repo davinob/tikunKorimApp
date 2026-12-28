@@ -1146,13 +1146,54 @@ function highlightTaamRollVerse(item) {
     }
 }
 
+var TAAM_ROLL_BLINK = null;
+var TAAM_ROLL_BLINK_MS = 280;
+
+function taamRollItemsLookSame(a, b) {
+    if (!a || !b || !a.marks || !b.marks) return false;
+    if (a.marks.length !== b.marks.length) return false;
+    for (var i = 0; i < a.marks.length; i++) {
+        if (a.marks[i] !== b.marks[i]) return false;
+    }
+    return true;
+}
+
+function clearTaamRollBlink() {
+    if (TAAM_ROLL_BLINK) {
+        clearTimeout(TAAM_ROLL_BLINK);
+        TAAM_ROLL_BLINK = null;
+    }
+}
+
+function blankTaamRollSigns() {
+    var roll = findTaamRoll();
+    if (!roll || !roll.getElementsByClassName) return;
+    var signs = roll.getElementsByClassName('sTaamRollSigns')[0];
+    if (signs) signs.innerHTML = '';
+}
+
 function stepTaamRoll(delta) {
     if (!TAAM_ROLL_ITEMS.length) return;
+    var prev = TAAM_ROLL_ITEMS[TAAM_ROLL_IDX] || null;
     var next = TAAM_ROLL_IDX + delta;
     if (next < 0) next = 0;
     if (next >= TAAM_ROLL_ITEMS.length) next = TAAM_ROLL_ITEMS.length - 1;
     if (next === TAAM_ROLL_IDX) return;
+    clearTaamRollBlink();
     TAAM_ROLL_IDX = next;
+    var sameAgain = taamRollItemsLookSame(prev, TAAM_ROLL_ITEMS[TAAM_ROLL_IDX]);
+    if (sameAgain) {
+        // The square would otherwise look unchanged. Blank it briefly
+        // so the reader can see that the next identical sign is showing.
+        blankTaamRollSigns();
+        highlightTaamRollVerse(TAAM_ROLL_ITEMS[TAAM_ROLL_IDX]);
+        TAAM_ROLL_BLINK = setTimeout(function () {
+            TAAM_ROLL_BLINK = null;
+            renderTaamRollFace();
+            if (isTaamRollAutoOn()) scheduleTaamRollAutoStep();
+        }, TAAM_ROLL_BLINK_MS);
+        return;
+    }
     renderTaamRollFace();
     if (isTaamRollAutoOn()) scheduleTaamRollAutoStep();
 }
@@ -1252,6 +1293,7 @@ function jumpTaamRollToVerse(chapter, verse) {
 
 function syncTaamRoll(preserveIdx) {
     if (!isTaamRollOn() || !COLUMNS) {
+        clearTaamRollBlink();
         ensureTaamRoll();
         TAAM_ROLL_AUTO_PENDING_PAGE = false;
         syncTaamRollHelpButton();
@@ -1272,6 +1314,7 @@ function syncTaamRoll(preserveIdx) {
     if (TAAM_ROLL_IDX >= TAAM_ROLL_ITEMS.length) {
         TAAM_ROLL_IDX = Math.max(0, TAAM_ROLL_ITEMS.length - 1);
     }
+    clearTaamRollBlink();
     renderTaamRollFace();
     wireTaamRollGestures();
     placeTaamRoll();
@@ -4001,7 +4044,7 @@ function somekhInfoOverlayHtml() {
         + '    </div>'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">כפתור הסומך</span>'
-            + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. הם מתחילים מהפסוק שנבחר במספרים שמימין. לחיצה ארוכה מקדמת את הטעמים לבד: טעם קצר כמו זקף קטן או סוף פסוק נשאר 1.5 שניות, וטעם ארוך כמו אזלא גרש נשאר 2 שניות. לחיצה עוצרת. בסוף העמוד, מעבר לעמוד הבא ממשיך אוטומטית מהטעם הראשון. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
+            + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. הם מתחילים מהפסוק שנבחר במספרים שמימין. לחיצה ארוכה מקדמת את הטעמים לבד. לחיצה עוצרת. בסוף העמוד, מעבר לעמוד הבא ממשיך אוטומטית מהטעם הראשון. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
         + '    </div>'
         + '  </div>'
         + '  <div class="helpBlock helpBlockEn">'
@@ -4019,7 +4062,7 @@ function somekhInfoOverlayHtml() {
         + '    </div>'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">The Somekh button</span>'
-            + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. They start from the verse you select in the numbers on the right. A long press advances the marks by itself: a short chant such as zakef katon or sof pasuk stays for 1.5 seconds, and a longer chant such as azla geresh stays for 2 seconds. A tap stops that. At the end of a page, turning to the next page continues automatically from the first mark. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
+            + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. They start from the verse you select in the numbers on the right. A long press advances the marks by itself. A tap stops that. At the end of a page, turning to the next page continues automatically from the first mark. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
         + '    </div>'
         + '  </div>'
         + '  <div class="overlayActions helpActions">'
