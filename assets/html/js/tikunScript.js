@@ -938,7 +938,14 @@ function pairKind(a, b) {
     if (a === TAAM.DARGA && b === TAAM.TEVIR) return 'darga-tevir';
     if (a === TAAM.ZARQA && b === TAAM.SEGOL) return 'zarqa-segol';
     if (a === TAAM.YERACH && b === TAAM.KARNEI_FARAH) return 'yerach-karnei';
+    // Yetiv replaces pashta, and in the rare place where yetiv is
+    // followed by pashta the two are chanted as one unit.
+    if (a === TAAM.YETIV && b === TAAM.PASHTA) return 'yetiv-pashta';
     return null;
+}
+
+function sameTaamVerse(a, b) {
+    return !!(a && b && a.verse === b.verse && a.chapter === b.chapter);
 }
 
 function groupTaamUnits(units) {
@@ -946,10 +953,25 @@ function groupTaamUnits(units) {
     for (var i = 0; i < units.length; i++) {
         var cur = units[i];
         var next = units[i + 1];
+        var third = units[i + 2];
+        // Pashta, yetiv and pashta sung together stay one roll item.
+        if (unitMark(cur) === TAAM.PASHTA &&
+            unitMark(next) === TAAM.YETIV &&
+            unitMark(third) === TAAM.PASHTA &&
+            sameTaamVerse(cur, next) && sameTaamVerse(next, third)) {
+            out.push({
+                marks: [TAAM.PASHTA, TAAM.YETIV, TAAM.PASHTA],
+                chapter: cur.chapter,
+                verse: cur.verse,
+                pair: 'pashta-yetiv-pashta'
+            });
+            i += 2;
+            continue;
+        }
         var kind = next ? pairKind(unitMark(cur), unitMark(next)) : null;
         // A pair may sit on one word or on two neighbouring words, but
         // it never crosses a verse boundary.
-        if (kind && cur.verse === next.verse && cur.chapter === next.chapter) {
+        if (kind && sameTaamVerse(cur, next)) {
             out.push({
                 marks: [cur.marks[0], next.marks[0]],
                 chapter: cur.chapter,
