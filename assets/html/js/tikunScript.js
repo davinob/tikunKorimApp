@@ -1260,7 +1260,8 @@ function taamRollItemDurationMs(item, prev) {
         return 1000;
     }
     for (var g = 0; g < item.marks.length; g++) {
-        if (item.marks[g] === TAAM.GERSHAYIM) return 3000;
+        if (item.marks[g] === TAAM.GERSHAYIM ||
+            item.marks[g] === TAAM.REVIA) return 3000;
     }
     if (item.marks.length > 1) return 2000;
     return taamRollMarkIsLong(item.marks[0]) ? 2000 : 1500;

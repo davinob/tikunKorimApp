@@ -1476,6 +1476,8 @@ console.log('\n[taam roll] extraction and sung-together pairs');
         'geresh stays on the square for two seconds');
     assert(ctx.taamRollItemDurationMs({ marks: ['\u059E'] }) === 3000,
         'gershayim stays on the square for three seconds');
+    assert(ctx.taamRollItemDurationMs({ marks: ['\u0597'] }) === 3000,
+        'revia stays on the square for three seconds');
     assert(ctx.taamRollItemDurationMs({ marks: ['\u05A1'] }) === 2000,
         'pazer stays on the square for two seconds');
     assert(ctx.taamRollItemDurationMs({
