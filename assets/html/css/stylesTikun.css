@@ -437,6 +437,9 @@ body {
 .sVerseNum.sVerseNumRoll {
     background: rgba(176, 123, 45, 0.22);
 }
+.word.sVerseStartFlash {
+    background: rgba(176, 123, 45, 0.22);
+}
 
 /* Hidden ta'am roll: a floating square the reader can drag. It starts
    at the bottom of the screen and stays where it is dropped. */

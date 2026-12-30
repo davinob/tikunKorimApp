@@ -1335,6 +1335,45 @@ function jumpTaamRollToVerse(chapter, verse) {
     return true;
 }
 
+var VERSE_START_FLASH = null;
+
+function clearVerseStartFlash() {
+    if (VERSE_START_FLASH) {
+        clearTimeout(VERSE_START_FLASH);
+        VERSE_START_FLASH = null;
+    }
+    var col = document.getElementById('readColumn');
+    var words = (col && col.getElementsByClassName)
+        ? col.getElementsByClassName('word')
+        : [];
+    for (var i = 0; i < words.length; i++) {
+        words[i].classList.remove('sVerseStartFlash');
+    }
+}
+
+function flashVerseStartWord(chapter, verse) {
+    clearVerseStartFlash();
+    var col = document.getElementById('readColumn');
+    var words = (col && col.getElementsByClassName)
+        ? col.getElementsByClassName('word')
+        : [];
+    var found = null;
+    for (var i = 0; i < words.length; i++) {
+        var el = words[i];
+        if (el.getAttribute('data-verse-start') !== '1') continue;
+        if (String(el.getAttribute('data-verse')) !== String(verse)) continue;
+        if (String(el.getAttribute('data-chapter') || '') !== String(chapter || '')) continue;
+        found = el;
+        break;
+    }
+    if (!found) return;
+    found.classList.add('sVerseStartFlash');
+    VERSE_START_FLASH = setTimeout(function () {
+        VERSE_START_FLASH = null;
+        if (found.classList) found.classList.remove('sVerseStartFlash');
+    }, 2000);
+}
+
 function syncTaamRoll(preserveIdx) {
     if (!isTaamRollOn() || !COLUMNS) {
         clearTaamRollBlink();
@@ -3617,6 +3656,7 @@ function wireTapEvents() {
                 // cycle stays on the word taps and the top-bar toggles.
                 if (isTaamRollOn()) {
                     jumpTaamRollToVerse(ch, v);
+                    flashVerseStartWord(ch, v);
                     dbg('TAP verse ' + ch + ':' + v + ' -> taam roll');
                     return;
                 }
@@ -3690,6 +3730,7 @@ function wireTapEvents() {
         if (!v) return;
         if (isTaamRollOn()) {
             jumpTaamRollToVerse(ch, v);
+            flashVerseStartWord(ch, v);
             dbg('TAP verse ' + ch + ':' + v + ' -> taam roll');
             return;
         }
