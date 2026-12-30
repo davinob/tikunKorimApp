@@ -1278,8 +1278,29 @@ console.log('\n[taam roll] extraction and sung-together pairs');
         'roll glyph shows the taam mark without an aleph');
 
     const doubled = ctx.extractWordTaamUnits('ת֨הו֙', 1, 2);
-    assert(doubled.length === 1 && doubled[0].marks[0] === '\u0599',
-        'mil\'el pashta written with kadma+pashta marks is one pashta');
+    assert(doubled.length === 1 &&
+        doubled[0].marks.length === 2 &&
+        doubled[0].marks[0] === '\u05A8' &&
+        doubled[0].marks[1] === '\u0599',
+        'mil\'el pashta keeps both written marks');
+
+    const achicha = ctx.groupTaamUnits(
+        ctx.extractWordTaamUnits('ואהר֤ן', 7, 2).concat(
+            ctx.extractWordTaamUnits('אח֨יך֙', 7, 2)));
+    assert(achicha.length === 1 &&
+        achicha[0].marks.indexOf('\u05A4') >= 0 &&
+        achicha[0].marks.indexOf('\u05A8') >= 0 &&
+        achicha[0].marks.indexOf('\u0599') >= 0,
+        'Vaera 7:2 shows mahpach and both marks on אחיך');
+
+    const twoPashta = ctx.extractWordTaamUnits('ח֙סד֙', 20, 2);
+    assert(twoPashta.length === 1 && twoPashta[0].marks.length === 2,
+        'two pashta marks on one word are both kept');
+    const twoKadma = ctx.extractWordTaamUnits('אלה֨יך֨', 20, 2);
+    assert(twoKadma.length === 1 &&
+        twoKadma[0].marks.length === 2 &&
+        twoKadma[0].marks[0] === '\u05A8',
+        'two kadma marks on one word are both kept');
 
     const sameWordPair = ctx.groupTaamUnits(
         ctx.extractWordTaamUnits('ונ֨תת֜י', 1, 1));
@@ -1428,6 +1449,10 @@ console.log('\n[taam roll] extraction and sung-together pairs');
 
     assert(ctx.taamRollItemDurationMs({ marks: ['\u0594'] }) === 1500,
         'zakef katon stays on the square for 1.5 seconds');
+    assert(ctx.taamRollItemDurationMs(
+        { marks: ['\u0594'] },
+        { marks: ['\u05A4', '\u05A8', '\u0599'] }) === 1000,
+        'zakef katon after a kadma or pashta stays for one second');
     assert(ctx.taamRollItemDurationMs({ marks: ['\u05C3'] }) === 1500,
         'sof pasuk stays on the square for 1.5 seconds');
     assert(ctx.taamRollItemDurationMs({ marks: ['\u0591'] }) === 1500,

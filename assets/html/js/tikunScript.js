@@ -878,8 +878,9 @@ function wordTaamSource(tk) {
 }
 
 // Pull chantable signs from one word, in reading order.
-// A mil'el pashta is written twice (kadma-shaped mark + pashta, or two
-// pashta marks). That doubled writing is ONE pashta, not kadma + pashta.
+// A mil'el pashta is written twice (a kadma-shaped mark, then pashta,
+// or two pashta marks). Both written marks stay on the roll so the
+// reader sees the second one. Two kadmas on one word are kept as well.
 function extractWordTaamUnits(text, chapter, verse) {
     var units = [];
     if (!text) return units;
@@ -890,30 +891,38 @@ function extractWordTaamUnits(text, chapter, verse) {
             marks.push(ch);
         }
     }
-    var hasKadma = marks.indexOf(TAAM.KADMA) >= 0;
+    var kadmaCount = 0;
     var pashtaCount = 0;
     for (var p = 0; p < marks.length; p++) {
+        if (marks[p] === TAAM.KADMA) kadmaCount++;
         if (marks[p] === TAAM.PASHTA) pashtaCount++;
     }
-    var doubledPashta = (hasKadma && pashtaCount >= 1) || pashtaCount >= 2;
-    var pashtaEmitted = false;
+    var doubledPashta = (kadmaCount >= 1 && pashtaCount >= 1) || pashtaCount >= 2;
+    var doubledKadma = kadmaCount >= 2 && pashtaCount === 0;
+    var doubledMarks = [];
+    var doubledAt = -1;
     for (var m = 0; m < marks.length; m++) {
         var mark = marks[m];
-        if (doubledPashta && (mark === TAAM.KADMA || mark === TAAM.PASHTA)) {
-            if (!pashtaEmitted) {
-                units.push({
-                    marks: [TAAM.PASHTA],
-                    chapter: chapter,
-                    verse: verse
-                });
-                pashtaEmitted = true;
-            }
+        var partOfDouble = (doubledPashta &&
+            (mark === TAAM.KADMA || mark === TAAM.PASHTA)) ||
+            (doubledKadma && mark === TAAM.KADMA);
+        if (partOfDouble) {
+            if (doubledAt < 0) doubledAt = units.length;
+            doubledMarks.push(mark);
             continue;
         }
         // The practice roll keeps the main signs only. Munach, mercha,
         // tipcha, illuy and dehi stay off the roll.
         if (isTaamRollSkipped(mark)) continue;
         units.push({ marks: [mark], chapter: chapter, verse: verse });
+    }
+    if (doubledMarks.length) {
+        units.splice(doubledAt < 0 ? units.length : doubledAt, 0, {
+            marks: doubledMarks,
+            chapter: chapter,
+            verse: verse,
+            pair: doubledKadma ? 'double-kadma' : 'double-pashta'
+        });
     }
     return units;
 }
@@ -928,6 +937,16 @@ function isTaamRollSkipped(mark) {
 
 function unitMark(unit) {
     return unit && unit.marks && unit.marks.length === 1 ? unit.marks[0] : null;
+}
+
+function unitIsPashta(unit) {
+    if (!unit || !unit.marks || !unit.marks.length) return false;
+    if (unit.pair === 'double-pashta') return true;
+    return unit.marks.length === 1 && unit.marks[0] === TAAM.PASHTA;
+}
+
+function unitIsKadma(unit) {
+    return unitMark(unit) === TAAM.KADMA;
 }
 
 // Named pairs that are taught and chanted as one unit.
@@ -955,12 +974,12 @@ function groupTaamUnits(units) {
         var next = units[i + 1];
         var third = units[i + 2];
         // Kadma, mahpach and pashta sung together stay one roll item.
-        if (unitMark(cur) === TAAM.KADMA &&
+        if (unitIsKadma(cur) &&
             unitMark(next) === TAAM.MAHPACH &&
-            unitMark(third) === TAAM.PASHTA &&
+            unitIsPashta(third) &&
             sameTaamVerse(cur, next) && sameTaamVerse(next, third)) {
             out.push({
-                marks: [TAAM.KADMA, TAAM.MAHPACH, TAAM.PASHTA],
+                marks: [TAAM.KADMA, TAAM.MAHPACH].concat(third.marks),
                 chapter: cur.chapter,
                 verse: cur.verse,
                 pair: 'kadma-mahpach-pashta'
@@ -968,12 +987,21 @@ function groupTaamUnits(units) {
             i += 2;
             continue;
         }
-        var kind = next ? pairKind(unitMark(cur), unitMark(next)) : null;
+        var kind = null;
+        if (next && sameTaamVerse(cur, next)) {
+            if (unitMark(cur) === TAAM.MAHPACH && unitIsPashta(next)) {
+                kind = 'mahpach-pashta';
+            } else if (unitMark(cur) === TAAM.YETIV && unitIsPashta(next)) {
+                kind = 'yetiv-pashta';
+            } else {
+                kind = pairKind(unitMark(cur), unitMark(next));
+            }
+        }
         // A pair may sit on one word or on two neighbouring words, but
         // it never crosses a verse boundary.
-        if (kind && sameTaamVerse(cur, next)) {
+        if (kind && next && sameTaamVerse(cur, next)) {
             out.push({
-                marks: [cur.marks[0], next.marks[0]],
+                marks: cur.marks.concat(next.marks),
                 chapter: cur.chapter,
                 verse: cur.verse,
                 pair: kind
@@ -1213,8 +1241,24 @@ function taamRollMarkIsLong(mark) {
         mark === TAAM.ZARQA;
 }
 
-function taamRollItemDurationMs(item) {
+function rollItemHasKadmaOrPashta(item) {
+    if (!item || !item.marks) return false;
+    for (var i = 0; i < item.marks.length; i++) {
+        if (item.marks[i] === TAAM.KADMA || item.marks[i] === TAAM.PASHTA) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function taamRollItemDurationMs(item, prev) {
     if (!item || !item.marks || !item.marks.length) return 1500;
+    // Zakef katon right after a kadma or pashta is a short stop.
+    if (item.marks.length === 1 &&
+        item.marks[0] === TAAM.ZAKEF_KATON &&
+        rollItemHasKadmaOrPashta(prev)) {
+        return 1000;
+    }
     if (item.marks.length > 1) return 2000;
     return taamRollMarkIsLong(item.marks[0]) ? 2000 : 1500;
 }
@@ -1514,7 +1558,8 @@ function scheduleTaamRollAutoStep() {
         return;
     }
     var item = TAAM_ROLL_ITEMS[TAAM_ROLL_IDX];
-    var ms = taamRollItemDurationMs(item);
+    var prev = TAAM_ROLL_IDX > 0 ? TAAM_ROLL_ITEMS[TAAM_ROLL_IDX - 1] : null;
+    var ms = taamRollItemDurationMs(item, prev);
     TAAM_ROLL_AUTO = setTimeout(function () {
         TAAM_ROLL_AUTO = null;
         if (!TAAM_ROLL_AUTO_ON) return;

@@ -525,6 +525,11 @@ body.taamRollOn .sTaamRoll.sTaamRollPlaying {
     width: 0.32em;
     transform: translateX(2px);
 }
+.sTaamRollSigns:has(.sTaamGlyph + .sTaamGlyph + .sTaamGlyph + .sTaamGlyph) .sTaamGlyph {
+    font-size: 1.7em;
+    width: 0.3em;
+    transform: translateX(1px);
+}
 .sTaamGlyphBare {
     font-size: 3.2em;
     width: auto;
