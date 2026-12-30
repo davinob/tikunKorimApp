@@ -1335,6 +1335,15 @@ function jumpTaamRollToVerse(chapter, verse) {
     return true;
 }
 
+function startTaamRollFromVerse(chapter, verse) {
+    var jumped = jumpTaamRollToVerse(chapter, verse);
+    flashVerseStartWord(chapter, verse);
+    if (!jumped) return false;
+    if (isTaamRollAutoOn()) scheduleTaamRollAutoStep();
+    else startTaamRollAuto();
+    return true;
+}
+
 var VERSE_START_FLASH = null;
 
 function clearVerseStartFlash() {
@@ -3655,8 +3664,7 @@ function wireTapEvents() {
                 // shows the next page's ta'am. The usual verse display
                 // cycle stays on the word taps and the top-bar toggles.
                 if (isTaamRollOn()) {
-                    jumpTaamRollToVerse(ch, v);
-                    flashVerseStartWord(ch, v);
+                    startTaamRollFromVerse(ch, v);
                     dbg('TAP verse ' + ch + ':' + v + ' -> taam roll');
                     return;
                 }
@@ -3729,8 +3737,7 @@ function wireTapEvents() {
         var v = verseEl.getAttribute('data-verse');
         if (!v) return;
         if (isTaamRollOn()) {
-            jumpTaamRollToVerse(ch, v);
-            flashVerseStartWord(ch, v);
+            startTaamRollFromVerse(ch, v);
             dbg('TAP verse ' + ch + ':' + v + ' -> taam roll');
             return;
         }
@@ -4166,7 +4173,7 @@ function somekhInfoOverlayHtml() {
         + '    </div>'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">כפתור הסומך</span>'
-            + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. הם מתחילים מהפסוק שנבחר במספרים שמימין. לחיצה ארוכה על הכפתור או על הריבוע מקדמת את הטעמים לבד, ומסגרת הריבוע מודגשת. לחיצה על הריבוע או על הכפתור עוצרת. בסוף העמוד, מעבר לעמוד הבא ממשיך אוטומטית מהטעם הראשון. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
+            + '      <span class="helpDesc">מציג את הטעמים החשובים כמו שסומך עושה לבעל קורא. לחיצה על מספר פסוק מתחילה את הריצה האוטומטית מאותו פסוק. לחיצה ארוכה על הכפתור או על הריבוע מקדמת את הטעמים לבד, ומסגרת הריבוע מודגשת. לחיצה על הריבוע או על הכפתור עוצרת. בסוף העמוד, מעבר לעמוד הבא ממשיך אוטומטית מהטעם הראשון. לחיצה נוספת מכבה את הריבוע, ולחיצה אחר כך מדליקה אותו שוב. לחיצה ארוכה מתחילה את התנועה רק כשהריבוע דולק.</span>'
         + '    </div>'
         + '  </div>'
         + '  <div class="helpBlock helpBlockEn">'
@@ -4184,7 +4191,7 @@ function somekhInfoOverlayHtml() {
         + '    </div>'
         + '    <div class="helpRow">'
         + '      <span class="helpGesture">The Somekh button</span>'
-            + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. They start from the verse you select in the numbers on the right. A long press on the button or on the square advances the marks by itself, and the square border is highlighted. A tap on the square or on the button stops that. At the end of a page, turning to the next page continues automatically from the first mark. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
+            + '      <span class="helpDesc">Shows the main cantillation marks the way a somekh prompts the baal kore. Tapping a verse number starts the automatic advance from that verse. A long press on the button or on the square also advances the marks by itself, and the square border is highlighted. A tap on the square or on the button stops that. At the end of a page, turning to the next page continues automatically from the first mark. Another tap turns the square off, and the next tap turns it on again. A long press starts the automatic advance only while the square is on.</span>'
         + '    </div>'
         + '  </div>'
         + '  <div class="overlayActions helpActions">'

@@ -1406,10 +1406,13 @@ console.log('\n[taam roll] extraction and sung-together pairs');
         'a tap anywhere on the square can show the next taam');
     assert(parseFloat(roll.style.top) > 400,
         'the square starts at the bottom of the screen');
-    ctx.jumpTaamRollToVerse(1, 2);
-    ctx.flashVerseStartWord(1, 2);
+    ctx.stopTaamRollAuto();
+    ctx.startTaamRollFromVerse(1, 2);
     assert(ctx.TAAM_ROLL_ITEMS[ctx.TAAM_ROLL_IDX].verse === 2,
         'tapping a verse number starts the roll on that verse');
+    assert(ctx.isTaamRollAutoOn(),
+        'tapping a verse number starts auto-play even if it was off');
+    ctx.stopTaamRollAuto();
     const startWords = document.getElementsByClassName('word');
     let flashed = null;
     for (let wi = 0; wi < startWords.length; wi++) {
